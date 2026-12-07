@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Academia MediaMarkt | Calidad y Atención</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+
+:root{
+--rojo:#E30613;
+--negro:#111111;
+--gris:#f5f5f5;
+--gris2:#e2e2e2;
+--verde:#18c37e;
+--blanco:#ffffff;
+}
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Inter',sans-serif;
+}
+
+body{
+background:#f4f6f9;
+}
+
+.sidebar{
+position:fixed;
+left:0;
+top:0;
+width:280px;
+height:100vh;
+background:var(--negro);
+overflow:auto;
+}
+
+.logo{
+padding:30px;
+color:white;
+font-size:34px;
+font-weight:800;
+text-align:center;
+border-bottom:1px solid #333;
+}
+
+.logo span{
+color:var(--rojo);
+}
+
+.menu{
+padding:20px;
+}
+
+.menu button{
+
+width:100%;
+margin-bottom:10px;
+padding:14px;
+border:none;
+border-radius:10px;
+background:#1f1f1f;
+color:white;
+text-align:left;
+cursor:pointer;
+font-size:15px;
+transition:.3s;
+}
+
+.menu button:hover{
+background:var(--rojo);
+}
+
+.main{
+margin-left:280px;
+padding:30px;
+}
+
+.page{
+display:none;
+}
+
+.active{
+display:block;
+}
+
+.card{
+background:white;
+padding:25px;
+border-radius:15px;
+margin-bottom:20px;
+box-shadow:0 3px 10px rgba(0,0,0,.08);
+}
+
+.card h2{
+color:var(--rojo);
+margin-bottom:15px;
+}
+
+.hero{
+background:linear-gradient(135deg,#E30613,#891016);
+color:white;
+border-radius:20px;
+padding:40px;
+margin-bottom:25px;
+}
+
+.kpis{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+gap:15px;
+}
+
+.kpi{
+background:white;
+padding:20px;
+border-radius:15px;
+text-align:center;
+}
+
+.kpi h3{
+font-size:35px;
+color:var(--rojo);
+}
+
+.timeline{
+display:flex;
+flex-wrap:wrap;
+gap:10px;
+margin-top:20px;
+}
+
+.step{
+background:#fff;
+border-left:5px solid var(--rojo);
+padding:15px;
+border-radius:10px;
+width:230px;
+}
+
+.checklist-item{
+padding:10px;
+border-bottom:1px solid #ddd;
+}
+
+textarea{
+width:100%;
+height:180px;
+padding:15px;
+border-radius:10px;
+border:1px solid #ccc;
+}
+
+.btn{
+background:var(--rojo);
+color:white;
+border:none;
+padding:12px 20px;
+border-radius:10px;
+cursor:pointer;
+margin-top:10px;
+}
+
+.resultado{
+margin-top:20px;
+padding:20px;
+background:#f7f7f7;
+border-radius:10px;
+}
+
+.progress{
+height:25px;
+background:#ddd;
+border-radius:30px;
+overflow:hidden;
+}
+
+.progress-bar{
+height:100%;
+width:0%;
+background:linear-gradient(90deg,#E30613,#ff5454);
+transition:.5s;
+}
+
+.frase{
+padding:15px;
+margin-bottom:10px;
+background:#fff4f4;
+border-left:4px solid #E30613;
+border-radius:10px;
+}
+
+@media(max-width:900px){
+
+.sidebar{
+position:relative;
+width:100%;
+height:auto;
+}
+
+.main{
+margin-left:0;
+}
+
+}
+
+</style>
+
+</head>
+
+<body>
+<div class="sidebar">
+
+<div class="logo">
+Media<span>Markt</span>
+</div>
+
+<div class="menu">
+
+<button onclick="mostrar('inicio')">🏠 Inicio</button>
+
+<button onclick="mostrar('llamada')">📞 Estructura de Llamada</button>
+
+<button onclick="mostrar('calidad')">🎯 Calidad</button>
+
+<button onclick="mostrar('lopd')">🔒 LOPD</button>
+
+<button onclick="mostrar('frases')">❤️ Frases de Cortesía</button>
+
+<button onclick="mostrar('simulador')">🎓 Simulador</button>
+
+<button onclick="mostrar('checklist')">✅ Autoevaluación</button>
+
+<button onclick="mostrar('errores')">⚠️ Errores Críticos</button>
+
+</div>
+
+</div>
+
+<div class="main">
+<div id="inicio" class="page active">
+
+<div class="hero">
+
+<h1>Academia MediaMarkt</h1>
+
+<p>
+Portal interactivo para formación,
+consulta rápida y práctica de agentes.
+</p>
+
+</div>
+
+<div class="kpis">
+
+<div class="kpi">
+<h3>10</h3>
+<p>Pasos de la llamada</p>
+</div>
+
+<div class="kpi">
+<h3>5</h3>
+<p>Puntos críticos de calidad</p>
+</div>
+
+<div class="kpi">
+<h3>100%</h3>
+<p>LOPD obligatoria</p>
+</div>
+
+<div class="kpi">
+<h3>4</h3>
+<p>Escenarios de cortesía</p>
+</div>
+
+</div>
+
+</div>
+<div id="llamada" class="page">
+
+<div class="card">
+
+<h2>Estructura Correcta de Llamada</h2>
+
+<div class="timeline">
+
+<div class="step">1️⃣ Presentación</div>
+
+<div class="step">2️⃣ Personalización</div>
+
+<div class="step">3️⃣ Reformulación</div>
+
+<div class="step">4️⃣ Sondeo</div>
+
+<div class="step">5️⃣ Validación LOPD</div>
+
+<div class="step">6️⃣ Argumentario</div>
+
+<div class="step">7️⃣ Gestión de Esperas</div>
+
+<div class="step">8️⃣ Dudas Adicionales</div>
+
+<div class="step">9️⃣ Encuesta</div>
+
+<div class="step">🔟 Despedida</div>
+
+</div>
+
+</div>
+
+</div>
+<div id="lopd" class="page">
+
+<div class="card">
+
+<h2>LOPD - Protección de Datos</h2>
+
+<ul>
+
+<li>✅ Nombre completo</li>
+
+<li>✅ DNI / NIE / NIF</li>
+
+<li>✅ Correo electrónico</li>
+
+<li>✅ Teléfono</li>
+
+<li>✅ Datos asociados</li>
+
+</ul>
+
+<br>
+
+<h3>Regla Fundamental</h3>
+
+<p>
+
+Si no puedes verificar la identidad del titular,
+NO proporciones información ni gestiones solicitudes.
+
+</p>
+
+</div>
+
+</div>
+<div id="frases" class="page">
+
+<div class="card">
+
+<h2>Biblioteca de Frases</h2>
+
+<div class="frase">
+Pedido Online:
+"Lamento la demora en la entrega de tu pedido."
+</div>
+
+<div class="frase">
+Tienda Física:
+"Entiendo tu preocupación y vamos a revisarlo."
+</div>
+
+<div class="frase">
+Reparación:
+"Sabemos lo importante que es recuperar tu artículo."
+</div>
+
+<div class="frase">
+Instalación:
+"Valoramos tu tiempo y estamos gestionando la situación."
+</div>
+
+<div class="frase">
+Transferencia:
+"No te retires mientras realizo el proceso de transferencia."
+</div>
+
+</div>
+
+</div>
