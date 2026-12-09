@@ -1,387 +1,622 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>Academia MediaMarkt | Calidad y Atención</title>
-
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
 <style>
+:root {
+    --rojo: #E30613;
+    --rojo-oscuro: #891016;
+    --negro: #111111;
+    --gris: #f5f5f5;
+    --gris2: #e2e2e2;
+    --verde: #18c37e;
+    --azul-abai: #004b8f;
+    --blanco: #ffffff;
+}
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+}
+body {
+    background: #f4f6f9;
+    color: #333;
+}
+/* SIDEBAR */
+.sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 280px;
+    height: 100vh;
+    background: var(--negro);
+    overflow-y: auto;
+    z-index: 1000;
+    transition: 0.3s;
+}
+.logo {
+    padding: 30px;
+    color: white;
+    font-size: 34px;
+    font-weight: 800;
+    text-align: center;
+    border-bottom: 1px solid #333;
+}
+.logo span { color: var(--rojo); }
+.menu { padding: 20px; }
+.menu button {
+    width: 100%;
+    margin-bottom: 10px;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    background: #1f1f1f;
+    color: white;
+    text-align: left;
+    cursor: pointer;
+    font-size: 15px;
+    transition: 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.menu button:hover, .menu button.active-btn {
+    background: var(--rojo);
+    transform: translateX(5px);
+}
+/* MAIN */
+.main {
+    margin-left: 280px;
+    padding: 30px;
+    transition: 0.3s;
+}
+.page { display: none; animation: fadeIn 0.4s ease-in-out; }
+.page.active { display: block; }
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+/* COMPONENTES */
+.hero {
+    background: linear-gradient(135deg, var(--rojo), var(--rojo-oscuro));
+    color: white;
+    border-radius: 20px;
+    padding: 40px;
+    margin-bottom: 25px;
+    box-shadow: 0 10px 20px rgba(227, 6, 19, 0.2);
+}
+.hero h1 { font-size: 2.5rem; margin-bottom: 10px; }
+.hero p { font-size: 1.1rem; opacity: 0.9; }
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    margin-bottom: 20px;
+    box-shadow: 0 3px 10px rgba(0,0,0,.05);
+    border-left: 5px solid var(--rojo);
+}
+.card.azul { border-left: 5px solid var(--azul-abai); }
+.card h2 { color: var(--rojo); margin-bottom: 15px; font-size: 1.5rem; }
+.card.azul h2 { color: var(--azul-abai); }
+.kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+    margin-bottom: 20px;
+}
+.kpi {
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    text-align: center;
+    box-shadow: 0 3px 10px rgba(0,0,0,.05);
+    transition: 0.3s;
+}
+.kpi:hover { transform: translateY(-5px); }
+.kpi h3 { font-size: 2.5rem; color: var(--rojo); margin-bottom: 5px; }
+.kpi p { font-weight: 600; color: #555; }
+/* TIMELINE / STEPS */
+.timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 20px;
+}
+.step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 15px;
+    background: #fff;
+    padding: 15px;
+    border-radius: 10px;
+    border: 1px solid var(--gris2);
+    transition: 0.3s;
+}
+.step-item:hover {
+    box-shadow: 0 5px 15px rgba(0,0,0,.1);
+    border-color: var(--rojo);
+}
+.step-num {
+    background: var(--rojo);
+    color: white;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    flex-shrink: 0;
+}
+.step-content h4 { margin-bottom: 5px; font-size: 1.1rem; }
+.step-content p { color: #666; font-size: 0.95rem; line-height: 1.4; }
+/* LOPD */
+.lopd-list { list-style: none; }
+.lopd-item {
+    background: #f0f8ff;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    border-left: 4px solid var(--azul-abai);
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+.lopd-icon { font-size: 1.5rem; }
 
-:root{
---rojo:#E30613;
---negro:#111111;
---gris:#f5f5f5;
---gris2:#e2e2e2;
---verde:#18c37e;
---blanco:#ffffff;
+/* =========================================
+   FRASES DE CORTESÍA - ACORDEONES
+   ========================================= */
+.intro-box {
+    background: #fff4f4;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+    border-left: 5px solid var(--rojo);
+}
+.intro-box h3 { color: var(--rojo); margin-bottom: 10px; }
+.intro-box ul { margin-left: 20px; line-height: 1.6; color: #444; }
+.accordion {
+    background-color: #f9f9f9;
+    color: #333;
+    cursor: pointer;
+    padding: 18px;
+    width: 100%;
+    border: 1px solid #ddd;
+    text-align: left;
+    outline: none;
+    font-size: 1.1rem;
+    font-weight: 700;
+    transition: 0.3s;
+    border-radius: 10px;
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.accordion:hover, .accordion.active-acc { 
+    background-color: var(--rojo); 
+    color: white; 
+    border-color: var(--rojo);
+}
+.panel {
+    padding: 0;
+    background-color: white;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease-out;
+    border-radius: 0 0 10px 10px;
+    border: 1px solid #ddd;
+    border-top: none;
+}
+.panel-content { padding: 20px; }
+.frase-bloque { margin-bottom: 15px; }
+.frase-bloque strong { 
+    color: var(--rojo); 
+    display: block; 
+    margin-bottom: 5px; 
+    font-size: 0.85rem; 
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.frase-bloque p { 
+    background: #f1f1f1; 
+    padding: 10px 15px; 
+    border-radius: 8px; 
+    font-style: italic; 
+    color: #333; 
+    border-left: 3px solid #ccc;
+}
+.tip-box {
+    background: #e6f7ff;
+    padding: 15px;
+    border-radius: 8px;
+    margin-top: 15px;
+    border-left: 4px solid #1890ff;
+    font-size: 0.9rem;
+}
+.tip-box strong { color: #1890ff; }
+
+/* =========================================
+   CORRECCIÓN: ESTILOS CHECKLIST AUTOEVALUACIÓN
+   ========================================= */
+.progress-container {
+    width: 100%;
+    background-color: #e0e0e0;
+    border-radius: 30px;
+    margin: 20px 0;
+    height: 30px;
+    overflow: hidden;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+}
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--rojo), #ff5454);
+    border-radius: 30px;
+    transition: width 0.5s ease;
+    text-align: center;
+    color: white;
+    font-size: 0.9rem;
+    line-height: 30px;
+    font-weight: bold;
+}
+.lista-autoevaluacion {
+    display: flex;
+    flex-direction: column;
+    gap: 10px; /* Espacio entre cada fila */
+    margin-top: 20px;
+}
+.check-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    background: #fbfbfb;
+    border: 1px solid #eee;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+.check-item:hover {
+    background: #fff;
+    border-color: var(--rojo);
+    box-shadow: 0 2px 8px rgba(227, 6, 19, 0.1);
+}
+.check-item input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    accent-color: var(--rojo);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.check-item span {
+    font-size: 1rem;
+    color: #333;
+    line-height: 1.4;
 }
 
-*{
-margin:0;
-padding:0;
-box-sizing:border-box;
-font-family:'Inter',sans-serif;
+/* ERRORES */
+.error-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 15px;
 }
-
-body{
-background:#f4f6f9;
+.error-item {
+    background: #fff4f4;
+    padding: 15px;
+    border-radius: 10px;
+    border-left: 4px solid var(--rojo);
 }
+.error-item h4 { color: var(--rojo); margin-bottom: 5px; }
 
-.sidebar{
-position:fixed;
-left:0;
-top:0;
-width:280px;
-height:100vh;
-background:var(--negro);
-overflow:auto;
-}
-
-.logo{
-padding:30px;
-color:white;
-font-size:34px;
-font-weight:800;
-text-align:center;
-border-bottom:1px solid #333;
-}
-
-.logo span{
-color:var(--rojo);
-}
-
-.menu{
-padding:20px;
-}
-
-.menu button{
-
-width:100%;
-margin-bottom:10px;
-padding:14px;
-border:none;
-border-radius:10px;
-background:#1f1f1f;
-color:white;
-text-align:left;
-cursor:pointer;
-font-size:15px;
-transition:.3s;
-}
-
-.menu button:hover{
-background:var(--rojo);
-}
-
-.main{
-margin-left:280px;
-padding:30px;
-}
-
-.page{
-display:none;
-}
-
-.active{
-display:block;
-}
-
-.card{
-background:white;
-padding:25px;
-border-radius:15px;
-margin-bottom:20px;
-box-shadow:0 3px 10px rgba(0,0,0,.08);
-}
-
-.card h2{
-color:var(--rojo);
-margin-bottom:15px;
-}
-
-.hero{
-background:linear-gradient(135deg,#E30613,#891016);
-color:white;
-border-radius:20px;
-padding:40px;
-margin-bottom:25px;
-}
-
-.kpis{
-display:grid;
-grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-gap:15px;
-}
-
-.kpi{
-background:white;
-padding:20px;
-border-radius:15px;
-text-align:center;
-}
-
-.kpi h3{
-font-size:35px;
-color:var(--rojo);
-}
-
-.timeline{
-display:flex;
-flex-wrap:wrap;
-gap:10px;
-margin-top:20px;
-}
-
-.step{
-background:#fff;
-border-left:5px solid var(--rojo);
-padding:15px;
-border-radius:10px;
-width:230px;
-}
-
-.checklist-item{
-padding:10px;
-border-bottom:1px solid #ddd;
-}
-
-textarea{
-width:100%;
-height:180px;
-padding:15px;
-border-radius:10px;
-border:1px solid #ccc;
-}
-
-.btn{
-background:var(--rojo);
-color:white;
-border:none;
-padding:12px 20px;
-border-radius:10px;
-cursor:pointer;
-margin-top:10px;
-}
-
-.resultado{
-margin-top:20px;
-padding:20px;
-background:#f7f7f7;
-border-radius:10px;
-}
-
-.progress{
-height:25px;
-background:#ddd;
-border-radius:30px;
-overflow:hidden;
-}
-
-.progress-bar{
-height:100%;
-width:0%;
-background:linear-gradient(90deg,#E30613,#ff5454);
-transition:.5s;
-}
-
-.frase{
-padding:15px;
-margin-bottom:10px;
-background:#fff4f4;
-border-left:4px solid #E30613;
-border-radius:10px;
-}
-
+/* RESPONSIVE */
 @media(max-width:900px){
-
-.sidebar{
-position:relative;
-width:100%;
-height:auto;
+    .sidebar { position: relative; width: 100%; height: auto; }
+    .main { margin-left: 0; }
+    .timeline { flex-direction: column; }
 }
-
-.main{
-margin-left:0;
-}
-
-}
-
 </style>
-
 </head>
-
 <body>
+
+<!-- SIDEBAR -->
 <div class="sidebar">
-
-<div class="logo">
-Media<span>Markt</span>
+    <div class="logo">Media<span>Markt</span></div>
+    <div class="menu">
+        <button onclick="mostrar('inicio', this)" class="active-btn">🏠 Inicio</button>
+        <button onclick="mostrar('llamada', this)">📞 Estructura de Llamada</button>
+        <button onclick="mostrar('calidad', this)">🎯 Puntos Críticos</button>
+        <button onclick="mostrar('lopd', this)">🔒 LOPD (5 Pasos)</button>
+        <button onclick="mostrar('frases', this)">❤️ Frases de Cortesía</button>
+        <button onclick="mostrar('checklist', this)">✅ Autoevaluación</button>
+        <button onclick="mostrar('errores', this)">⚠️ Errores Críticos</button>
+    </div>
 </div>
 
-<div class="menu">
-
-<button onclick="mostrar('inicio')">🏠 Inicio</button>
-
-<button onclick="mostrar('llamada')">📞 Estructura de Llamada</button>
-
-<button onclick="mostrar('calidad')">🎯 Calidad</button>
-
-<button onclick="mostrar('lopd')">🔒 LOPD</button>
-
-<button onclick="mostrar('frases')">❤️ Frases de Cortesía</button>
-
-<button onclick="mostrar('simulador')">🎓 Simulador</button>
-
-<button onclick="mostrar('checklist')">✅ Autoevaluación</button>
-
-<button onclick="mostrar('errores')">⚠️ Errores Críticos</button>
-
-</div>
-
-</div>
-
+<!-- MAIN CONTENT -->
 <div class="main">
-<div id="inicio" class="page active">
 
-<div class="hero">
+    <!-- 1. INICIO -->
+    <div id="inicio" class="page active">
+        <div class="hero">
+            <h1>Academia MediaMarkt</h1>
+            <p>Portal interactivo para formación, consulta rápida y práctica de agentes. "Cada llamada cuenta, cada experiencia importa".</p>
+        </div>
+        <div class="kpis">
+            <div class="kpi"><h3>10</h3><p>Pasos de la llamada</p></div>
+            <div class="kpi"><h3>5</h3><p>Puntos críticos de calidad</p></div>
+            <div class="kpi"><h3>5</h3><p>Pasos LOPD</p></div>
+            <div class="kpi"><h3>5</h3><p>Escenarios de cortesía</p></div>
+        </div>
+        <div class="card">
+            <h2>Metodología del Taller</h2>
+            <p style="margin-bottom: 15px; color: #555;">Aprendemos escuchando, analizamos juntos y practicamos para brindar la mejor experiencia.</p>
+            <div class="timeline">
+                <div class="step-item">
+                    <div class="step-num">👁️</div>
+                    <div class="step-content"><h4>VER</h4><p>Mostramos un ejemplo (audio, transcripción o caso real).</p></div>
+                </div>
+                <div class="step-item">
+                    <div class="step-num">🔍</div>
+                    <div class="step-content"><h4>ANALIZAR</h4><p>¿Qué estuvo bien? ¿Qué oportunidad de mejora hay?</p></div>
+                </div>
+                <div class="step-item">
+                    <div class="step-num">🤝</div>
+                    <div class="step-content"><h4>PRACTICAR</h4><p>Resolvemos un caso o proponemos cómo lo haríamos.</p></div>
+                </div>
+                <div class="step-item">
+                    <div class="step-num">🎯</div>
+                    <div class="step-content"><h4>COMPROMETERSE</h4><p>¿Qué aplicarás desde hoy?</p></div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-<h1>Academia MediaMarkt</h1>
+    <!-- 2. ESTRUCTURA LLAMADA -->
+    <div id="llamada" class="page">
+        <div class="card">
+            <h2>Estructura Correcta de Llamada (Checklist)</h2>
+            <p style="margin-bottom: 15px; color: #555;">Sigue este orden en cada llamada para brindar una experiencia excepcional.</p>
+            <div class="timeline">
+                <div class="step-item"><div class="step-num">1</div><div class="step-content"><h4>Presentación</h4><p>"MediaMarkt, buenos días/tardes/noches. Te atiende (nombre), ¿en qué te puedo ayudar?"</p></div></div>
+                <div class="step-item"><div class="step-num">2</div><div class="step-content"><h4>Personalización</h4><p>"¿Me indicas tu nombre, por favor, para dirigirme a ti?"</p></div></div>
+                <div class="step-item"><div class="step-num">3</div><div class="step-content"><h4>Reformulación</h4><p>Parafrasea y confirma en resumen la solicitud del cliente.</p></div></div>
+                <div class="step-item"><div class="step-num">4</div><div class="step-content"><h4>Sondeo</h4><p>Realiza preguntas enfocadas en el desarrollo de la situación completa.</p></div></div>
+                <div class="step-item"><div class="step-num">5</div><div class="step-content"><h4>Cumplimiento de LOPD</h4><p>Consulta los datos del titular antes de dar información.</p></div></div>
+                <div class="step-item"><div class="step-num">6</div><div class="step-content"><h4>Argumentario</h4><p>Explica al cliente qué gestión debemos realizar para dar solución.</p></div></div>
+                <div class="step-item"><div class="step-num">7</div><div class="step-content"><h4>Gestión de Esperas</h4><p>Anuncia la espera. Retoma antes del minuto. Disculpa usando el nombre.</p></div></div>
+                <div class="step-item"><div class="step-num">8</div><div class="step-content"><h4>Dudas Adicionales</h4><p>"¿Tienes algún otra duda con la que pueda ayudarte?"</p></div></div>
+                <div class="step-item"><div class="step-num">9</div><div class="step-content"><h4>Encuesta</h4><p>"No te retires por favor, te dejo con unas preguntas..."</p></div></div>
+                <div class="step-item"><div class="step-num">10</div><div class="step-content"><h4>Despedida</h4><p>"Gracias por llamar a MediaMarkt. ¡Que tengas un excelente día!"</p></div></div>
+            </div>
+        </div>
+    </div>
 
-<p>
-Portal interactivo para formación,
-consulta rápida y práctica de agentes.
-</p>
+    <!-- 3. CALIDAD / PUNTOS CRÍTICOS -->
+    <div id="calidad" class="page">
+        <div class="card">
+            <h2>Puntos Críticos de Calidad</h2>
+            <p style="margin-bottom: 15px; color: #555;">Trabajamos el estándar de calidad: los 5 puntos clave con mayor impacto negativo por incumplimiento.</p>
+            <div class="timeline">
+                <div class="step-item"><div class="step-num">👤</div><div class="step-content"><h4>Personalización</h4><p>Usar el nombre del cliente y generar conexión desde el inicio. No usar el nombre o sonar distante.</p></div></div>
+                <div class="step-item"><div class="step-num">🎵</div><div class="step-content"><h4>Tono de Voz</h4><p>Transmitir seguridad, calidez y energía. Evitar tonos monótonos, acelerados o desinteresados.</p></div></div>
+                <div class="step-item"><div class="step-num">❤️</div><div class="step-content"><h4>Empatía</h4><p>Escuchar, comprender y conectar. No transmitir afán por salir de la llamada.</p></div></div>
+                <div class="step-item"><div class="step-num">📝</div><div class="step-content"><h4>Notas Privadas</h4><p>Las notas deben estar completas y claras: qué solicita, qué validamos, qué gestionamos y próximo paso.</p></div></div>
+                <div class="step-item"><div class="step-num">⏳</div><div class="step-content"><h4>Gestión de Esperas</h4><p>Anunciar la espera, poner en hold, retomar antes del minuto y explicar qué estábamos revisando.</p></div></div>
+                <div class="step-item"><div class="step-num">✅</div><div class="step-content"><h4>Cierre de Gestión</h4><p>Explicar claramente qué hicimos, qué ocurrirá ahora, cuándo ocurrirá y qué debe hacer el cliente.</p></div></div>
+            </div>
+        </div>
+    </div>
 
-</div>
+    <!-- 4. LOPD -->
+    <div id="lopd" class="page">
+        <div class="card azul">
+            <h2>LOPD en 5 Pasos Sencillos</h2>
+            <p style="margin-bottom: 15px;">Protegemos la información. Generamos confianza. Cumplir con la LOPD es garantizar la privacidad de nuestros clientes.</p>
+            <ul class="lopd-list">
+                <li class="lopd-item"><span class="lopd-icon">1️⃣</span> <div><strong>Solicita los datos del titular:</strong> Pide los datos necesarios para verificar la identidad (Nombre completo, DNI/NIF/NIE, Correo, Teléfono).</div></li>
+                <li class="lopd-item"><span class="lopd-icon">2️⃣</span> <div><strong>Verifica la identidad:</strong> Confirma que los datos coinciden con los registros. Si no puedes verificar, no proporciones información ni gestiones.</div></li>
+                <li class="lopd-item"><span class="lopd-icon">3️⃣</span> <div><strong>Protege la información:</strong> Utiliza los datos únicamente para la gestión de la llamada. No los compartas, copies ni dejes visibles.</div></li>
+                <li class="lopd-item"><span class="lopd-icon">4️⃣</span> <div><strong>Gestiona solo lo necesario:</strong> Accede únicamente a la información necesaria para resolver la consulta. Menos es más.</div></li>
+                <li class="lopd-item"><span class="lopd-icon">5️⃣</span> <div><strong>Finaliza y asegura:</strong> Cierra los sistemas y evita dejar datos expuestos en tu pantalla o notas personales.</div></li>
+            </ul>
+            <div style="margin-top: 20px; padding: 15px; background: #e6f0fa; border-radius: 10px;">
+                <strong>💡 Recuerda:</strong> Consulta los datos del titular antes de dar información. Protege la información como si fuera tuya. La confianza del cliente comienza con tu seguridad.
+            </div>
+        </div>
+    </div>
 
-<div class="kpis">
+    <!-- 5. FRASES DE CORTESÍA -->
+    <div id="frases" class="page">
+        <div class="card">
+            <h2>❤️ Biblioteca de Frases de Cortesía</h2>
+            
+            <div class="intro-box">
+                <h3>📌 Reglas de Oro para una Llamada Empática</h3>
+                <ul>
+                    <li><strong>Personaliza y Reformula:</strong> Usa el nombre del cliente y confirma lo que necesita de forma concisa.</li>
+                    <li><strong>Lenguaje Claro y Seguro:</strong> Evita expresiones que suenen dudosas (ej: "creo que", "a lo mejor").</li>
+                    <li><strong>Adaptación Cultural:</strong> Usa un tono cercano y educado, adaptado a la cultura española.</li>
+                    <li><strong>Protocolo de Cierre:</strong> No olvides preguntar si tiene dudas adicionales antes de pasar a la encuesta.</li>
+                </ul>
+            </div>
 
-<div class="kpi">
-<h3>10</h3>
-<p>Pasos de la llamada</p>
-</div>
+            <button class="accordion">📦 Pedido Online (Retraso en entrega) <span>▼</span></button>
+            <div class="panel">
+                <div class="panel-content">
+                    <div class="frase-bloque"><strong>1. Reconocimiento del problema</strong><p>"Lamento mucho la demora en la entrega de tu pedido. Entiendo lo importante que es para ti recibirlo a tiempo."</p></div>
+                    <div class="frase-bloque"><strong>2. Empatía</strong><p>"Sé que esto puede ser frustrante y quiero que sepas que estamos haciendo todo lo posible para resolverlo rápidamente."</p></div>
+                    <div class="frase-bloque"><strong>3. Explicación breve</strong><p>"Hemos tenido un retraso inesperado por [razón breve, si es apropiado], y estamos trabajando intensamente para que tu pedido llegue pronto."</p></div>
+                    <div class="frase-bloque"><strong>4. Compromiso de seguimiento</strong><p>"Te agradezco tu paciencia y te aseguramos que te mantendremos informado sobre el estado de tu pedido en cuanto tengamos más detalles."</p></div>
+                    <div class="frase-bloque"><strong>5. Ofrecimiento de ayuda</strong><p>"Si tienes alguna pregunta o necesitas ayuda con algo más, no dudes en decírmelo. Estamos aquí para ayudarte."</p></div>
+                    <div class="frase-bloque"><strong>6. Cierre positivo</strong><p>"Apreciamos mucho tu confianza en nosotros y estamos comprometidos a darte el servicio que mereces. ¡Gracias por tu paciencia!"</p></div>
+                    <div class="tip-box"><strong>💡 Tip para el agente:</strong> Recuerda preguntar "¿Tienes alguna duda adicional?" antes de pasar a la encuesta.</div>
+                </div>
+            </div>
 
-<div class="kpi">
-<h3>5</h3>
-<p>Puntos críticos de calidad</p>
-</div>
+            <button class="accordion">🏪 Compra en Tienda Física (Retraso) <span>▼</span></button>
+            <div class="panel">
+                <div class="panel-content">
+                    <div class="frase-bloque"><strong>1. Reconocimiento del problema</strong><p>"Entiendo que estás preocupado por tu pedido y lamento cualquier inconveniente que esto te haya causado."</p></div>
+                    <div class="frase-bloque"><strong>2. Empatía</strong><p>"Sé que es frustrante no tener información clara, y aprecio tu paciencia mientras buscas una solución."</p></div>
+                    <div class="frase-bloque"><strong>3. Compromiso de acción</strong><p>"Vamos a reclamar a nuestro centro para que revisen el estado de tu pedido y te prometemos que te daremos una respuesta tan pronto como tengamos novedades."</p></div>
+                    <div class="frase-bloque"><strong>4. Aseguramiento</strong><p>"Estamos aquí para ayudarte y haremos todo lo posible para resolver esto rápidamente. Tu satisfacción es muy importante para nosotros."</p></div>
+                    <div class="frase-bloque"><strong>5. Recomendación de contacto</strong><p>"Te pedimos que nos des un poco de tiempo para obtener la información necesaria. Te contactaremos en cuanto tengamos una actualización, así no necesitas llamarnos varias veces."</p></div>
+                    <div class="frase-bloque"><strong>6. Cierre positivo</strong><p>"Gracias por tu comprensión y paciencia. Estamos seguros de que pronto tendremos una solución para ti."</p></div>
+                    <div class="tip-box"><strong>💡 Tip para el agente:</strong> Evita frases como "no es mi culpa" o "el sistema no me deja". Enfócate en lo que SÍ puedes hacer.</div>
+                </div>
+            </div>
 
-<div class="kpi">
-<h3>100%</h3>
-<p>LOPD obligatoria</p>
-</div>
+            <button class="accordion">🔧 Retrasos de Instalaciones <span>▼</span></button>
+            <div class="panel">
+                <div class="panel-content">
+                    <div class="frase-bloque"><strong>1. Reconocimiento del problema</strong><p>"Lamentamos mucho la demora en la instalación de tu servicio. Entendemos lo difícil que debe ser para ti esta situación."</p></div>
+                    <div class="frase-bloque"><strong>2. Empatía</strong><p>"Valoramos tu tiempo y entendemos lo importante que es para ti tener el servicio funcionando lo antes posible."</p></div>
+                    <div class="frase-bloque"><strong>3. Compromiso de acción</strong><p>"Vamos a contactar al técnico de inmediato para obtener información sobre el estado de tu instalación y te prometemos que te mantendremos informado."</p></div>
+                    <div class="frase-bloque"><strong>4. Aseguramiento</strong><p>"Estamos comprometidos a resolver esto lo más rápido posible y haremos todo lo que esté a nuestro alcance para que el servicio se active pronto."</p></div>
+                    <div class="frase-bloque"><strong>5. Recomendación de contacto</strong><p>"Te pedimos un poco más de paciencia mientras gestionamos esta situación. Te contactaremos en cuanto tengamos una actualización sobre la instalación."</p></div>
+                    <div class="frase-bloque"><strong>6. Cierre positivo</strong><p>"Agradecemos tu comprensión y paciencia. Estamos seguros de que pronto podremos solucionar este inconveniente y ofrecerte el servicio que mereces."</p></div>
+                </div>
+            </div>
 
-<div class="kpi">
-<h3>4</h3>
-<p>Escenarios de cortesía</p>
-</div>
+            <button class="accordion">🛠️ Demora en Reparación <span>▼</span></button>
+            <div class="panel">
+                <div class="panel-content">
+                    <div class="frase-bloque"><strong>1. Reconocimiento del problema</strong><p>"Entendemos que la espera por la reparación de tu artículo puede ser muy angustiante, y lamentamos sinceramente cualquier inconveniente que esto te haya causado."</p></div>
+                    <div class="frase-bloque"><strong>2. Empatía</strong><p>"Sabemos lo importante que es para ti recuperar tu artículo lo antes posible, y apreciamos tu paciencia mientras trabajamos en ello."</p></div>
+                    <div class="frase-bloque"><strong>3. Compromiso de acción</strong><p>"Estamos en contacto con nuestro equipo de reparación y haremos un seguimiento para asegurarnos de que tu artículo sea atendido con la mayor rapidez posible."</p></div>
+                    <div class="frase-bloque"><strong>4. Aseguramiento</strong><p>"Queremos que sepas que estamos haciendo todo lo posible para acelerar el proceso y que tu artículo esté listo antes del plazo máximo."</p></div>
+                    <div class="frase-bloque"><strong>5. Recomendación de contacto</strong><p>"Te pedimos que nos des un poco más de tiempo, y te prometemos que te mantendremos informado sobre el progreso de la reparación."</p></div>
+                    <div class="frase-bloque"><strong>6. Cierre positivo</strong><p>"Agradecemos tu comprensión y confianza en nosotros. Estamos comprometidos a brindarte un excelente servicio y a resolver esta situación lo más pronto posible."</p></div>
+                </div>
+            </div>
 
-</div>
+            <button class="accordion">🔄 Transferencia a Segundo Nivel <span>▼</span></button>
+            <div class="panel">
+                <div class="panel-content">
+                    <div class="frase-bloque"><strong>Antes de transferir:</strong><p>"Antes de transferirte a [nombre del área o departamento], ¿tienes alguna otra consulta que quieras hacer?"</p></div>
+                    <div class="frase-bloque"><strong>Durante la transferencia:</strong><p>"Por favor, no te retires mientras realizo el proceso de transferencia."</p></div>
+                    <div class="frase-bloque"><strong>Cierre:</strong><p>"¡Gracias por contactar con MediaMarkt!"</p></div>
+                    <div class="tip-box"><strong>💡 Tip para el agente:</strong> Nunca transfieras sin antes avisar y pedir permiso. El cliente debe saber a dónde va y por qué.</div>
+                </div>
+            </div>
 
-</div>
-<div id="llamada" class="page">
+        </div>
+    </div>
 
-<div class="card">
+    <!-- 6. AUTOEVALUACIÓN (CORREGIDO) -->
+    <div id="checklist" class="page">
+        <div class="card">
+            <h2>✅ Autoevaluación de Calidad</h2>
+            <p style="margin-bottom: 15px; color: #555;">Marca los pasos que has completado correctamente durante tu última llamada.</p>
+            
+            <div class="progress-container">
+                <div id="progressBar" class="progress-bar" style="width: 0%;">0%</div>
+            </div>
 
-<h2>Estructura Correcta de Llamada</h2>
+            <!-- LISTA CORREGIDA -->
+            <div class="lista-autoevaluacion">
+                <label class="check-item"><input type="checkbox" class="check-auto"> <span><strong>1. Presentación:</strong> Dije el saludo corporativo y mi nombre.</span></label>
+                <label class="check-item"><input type="checkbox" class="check-auto"> <span><strong>2. Personalización:</strong> Pedí el nombre al cliente y lo usé.</span></label>
+                <label class="check-item"><input type="checkbox" class="check-auto"> <span><strong>3. Reformulación:</strong> Resumí su solicitud para confirmar que lo entendí.</span></label>
+                <label class="check-item"><input type="checkbox" class="check-auto"> <span><strong>4. Sondeo:</strong> Hice preguntas abiertas para entender el contexto.</span></label>
+                <label class="check-item"><input type="checkbox" class="check-auto"> <span><strong>5. LOPD:</strong> Validé los datos del titular antes de dar información.</span></label>
+                <label class="check-item"><input type="checkbox" class="check-auto"> <span><strong>6. Argumentario:</strong> Expliqué claramente la solución.</span></label>
+                <label class="check-item"><input type="checkbox" class="check-auto"> <span><strong>7. Gestión de Esperas:</strong> Avisé antes de poner en espera y retomé a tiempo.</span></label>
+                <label class="check-item"><input type="checkbox" class="check-auto"> <span><strong>8. Dudas:</strong> Pregunté si tenía alguna otra consulta.</span></label>
+                <label class="check-item"><input type="checkbox" class="check-auto"> <span><strong>9. Encuesta:</strong> Invité al cliente a quedarse para la encuesta.</span></label>
+                <label class="check-item"><input type="checkbox" class="check-auto"> <span><strong>10. Despedida:</strong> Usé una frase de cierre positiva con el nombre de la marca.</span></label>
+            </div>
+        </div>
+    </div>
 
-<div class="timeline">
+    <!-- 7. ERRORES CRÍTICOS -->
+    <div id="errores" class="page">
+        <div class="card">
+            <h2>⚠️ Errores Críticos a Evitar</h2>
+            <p style="margin-bottom: 15px; color: #555;">Estos son los puntos que más impactan negativamente en la experiencia del cliente y en la evaluación de calidad.</p>
+            <div class="error-list">
+                <div class="error-item">
+                    <h4>❌ Falta de Personalización</h4>
+                    <p>No usar el nombre del cliente o sonar distante. Es el error más frecuente y el que más resta puntos.</p>
+                </div>
+                <div class="error-item">
+                    <h4>❌ Tono Inadecuado</h4>
+                    <p>Evitar tonos monótonos, acelerados (mostrando prisa) o desinteresados. Transmite seguridad y calidez.</p>
+                </div>
+                <div class="error-item">
+                    <h4>❌ Falta de Empatía</h4>
+                    <p>No escuchar activamente o transmitir afán por salir de la llamada sin resolver el problema real.</p>
+                </div>
+                <div class="error-item">
+                    <h4>❌ Notas Privadas Incompletas</h4>
+                    <p>No registrar qué solicitó, qué se validó, qué se gestionó o cuál es el próximo paso. La siguiente persona debe entender todo.</p>
+                </div>
+                <div class="error-item">
+                    <h4>❌ Mala Gestión de Esperas</h4>
+                    <p>No anunciar la espera, dejar al cliente colgado, o retomar después del minuto sin explicar qué se estaba revisando.</p>
+                </div>
+                <div class="error-item">
+                    <h4>❌ Cierre sin Gestión</h4>
+                    <p>No explicar claramente qué ocurrirá ahora, cuándo ocurrirá y qué debe hacer el cliente. Evita el "ya le llamaremos".</p>
+                </div>
+            </div>
+        </div>
+    </div>
 
-<div class="step">1️⃣ Presentación</div>
+</div> <!-- FIN MAIN -->
 
-<div class="step">2️⃣ Personalización</div>
+<script>
+    // 1. Navegación del menú
+    function mostrar(id, btn) {
+        document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        
+        document.querySelectorAll('.menu button').forEach(b => b.classList.remove('active-btn'));
+        if(btn) btn.classList.add('active-btn');
+    }
 
-<div class="step">3️⃣ Reformulación</div>
+    // 2. Acordeones (Frases de Cortesía)
+    var acc = document.getElementsByClassName("accordion");
+    for (let i = 0; i < acc.length; i++) {
+        acc[i].addEventListener("click", function() {
+            this.classList.toggle("active-acc");
+            var panel = this.nextElementSibling;
+            if (panel.style.maxHeight) {
+                panel.style.maxHeight = null;
+            } else {
+                panel.style.maxHeight = panel.scrollHeight + "px";
+            } 
+        });
+    }
 
-<div class="step">4️⃣ Sondeo</div>
+    // 3. Autoevaluación (Checklist)
+    const checkboxes = document.querySelectorAll('.check-auto');
+    const progressBar = document.getElementById('progressBar');
+    const totalChecks = checkboxes.length;
 
-<div class="step">5️⃣ Validación LOPD</div>
-
-<div class="step">6️⃣ Argumentario</div>
-
-<div class="step">7️⃣ Gestión de Esperas</div>
-
-<div class="step">8️⃣ Dudas Adicionales</div>
-
-<div class="step">9️⃣ Encuesta</div>
-
-<div class="step">🔟 Despedida</div>
-
-</div>
-
-</div>
-
-</div>
-<div id="lopd" class="page">
-
-<div class="card">
-
-<h2>LOPD - Protección de Datos</h2>
-
-<ul>
-
-<li>✅ Nombre completo</li>
-
-<li>✅ DNI / NIE / NIF</li>
-
-<li>✅ Correo electrónico</li>
-
-<li>✅ Teléfono</li>
-
-<li>✅ Datos asociados</li>
-
-</ul>
-
-<br>
-
-<h3>Regla Fundamental</h3>
-
-<p>
-
-Si no puedes verificar la identidad del titular,
-NO proporciones información ni gestiones solicitudes.
-
-</p>
-
-</div>
-
-</div>
-<div id="frases" class="page">
-
-<div class="card">
-
-<h2>Biblioteca de Frases</h2>
-
-<div class="frase">
-Pedido Online:
-"Lamento la demora en la entrega de tu pedido."
-</div>
-
-<div class="frase">
-Tienda Física:
-"Entiendo tu preocupación y vamos a revisarlo."
-</div>
-
-<div class="frase">
-Reparación:
-"Sabemos lo importante que es recuperar tu artículo."
-</div>
-
-<div class="frase">
-Instalación:
-"Valoramos tu tiempo y estamos gestionando la situación."
-</div>
-
-<div class="frase">
-Transferencia:
-"No te retires mientras realizo el proceso de transferencia."
-</div>
-
-</div>
-
-</div>
+    checkboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', () => {
+            let checkedCount = document.querySelectorAll('.check-auto:checked').length;
+            let percentage = Math.round((checkedCount / totalChecks) * 100);
+            
+            progressBar.style.width = percentage + '%';
+            progressBar.textContent = percentage + '%';
+            
+            if (percentage < 50) {
+                progressBar.style.background = "linear-gradient(90deg, #E30613, #ff5454)";
+            } else if (percentage < 100) {
+                progressBar.style.background = "linear-gradient(90deg, #f0ad4e, #f7ca18)";
+            } else {
+                progressBar.style.background = "linear-gradient(90deg, #18c37e, #1abc9c)";
+            }
+        });
+    });
+</script>
 </body>
 </html>
