@@ -386,8 +386,76 @@ tbody tr:last-child td{border-bottom:none}
 
   </div>
 </div>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+
+// 1. Configura tus credenciales de Supabase
+// Las encuentras en Project Settings > API (Project URL y anon public)
+const SUPABASE_URL = 'https://tjdnprfmnqvcxdizjgvv.supabase.co/rest/v1/';
+const SUPABASE_ANON_KEY = 'sb_publishable_pEedmAUCUaBJYh65syDZDQ_rG1cT45h';
+
+// 2. Inicializar Supabase
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// 3. Verificar sesión al cargar la página
+async function checkSession() {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  
+  if (session) {
+    // Si hay sesión, traemos los datos de la base de datos
+    cargarDatosDesdeSupabase(session.user.id);
+  } else {
+    // Si no hay sesión, pedimos login (puedes usar un prompt básico por ahora)
+    const email = prompt("Ingresa tu correo:");
+    const password = prompt("Ingresa tu contraseña:");
+    
+    if (email && password) {
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) {
+        alert("Error al entrar: " + error.message);
+      } else {
+        checkSession(); // Recargar si el login fue exitoso
+      }
+    }
+  }
+}
+
+// 4. Función para traer los datos filtrados por las reglas de seguridad
+async function cargarDatosDesdeSupabase(userId) {
+  // Traer el perfil del usuario
+  const { data: perfil } = await supabaseClient.from('perfiles').select('*').eq('id', userId).single();
+  
+  if (!perfil) return alert("No tienes un perfil asignado.");
+
+  // Traer las gestiones (Supabase filtrará automáticamente gracias a las reglas RLS)
+  const { data: gestiones, error } = await supabaseClient.from('gestiones').select('*');
+  
+  if (gestiones) {
+    // Adaptamos los datos de Supabase al formato que espera tu código actual
+    rows = gestiones.map(g => ({
+      agent: g.agente,
+      coord: g.coordinador,
+      calls: g.llamadas,
+      tmo: g.tmo
+    }));
+    
+    // Mostrar el dashboard y renderizar
+    document.getElementById('dash').hidden = false;
+    document.getElementById('status').textContent = `Conectado como: ${perfil.nombre} (${perfil.rol})`;
+    
+    // Ocultar el upload si no es admin
+    if (perfil.rol !== 'admin') {
+      document.getElementById('drop').hidden = true;
+    }
+
+    fill(); // Llenar los selectores
+    render(); // Pintar los gráficos
+  }
+}
+
+// Ejecutar la verificación al iniciar
+checkSession();
+  
 (()=>{'use strict';
 const $=s=>document.querySelector(s),file=$('#file'),status=$('#status'),dash=$('#dash'),coord=$('#coord'),agent=$('#agent'),state=$('#state'),search=$('#search'),goal=$('#goal'),body=$('#body'),drop=$('#drop');
 let rows=[];
@@ -410,55 +478,37 @@ async function readXlsx(f){const z=await unzip(await f.arrayBuffer()),ss=[];xml(
 const norm=x=>String(x??'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 
 /* ========== PROCESO ========== */
-function process(g){const h=g[0].map(norm),idx=(...ns)=>{for(const n of ns){const i=h.indexOf(norm(n));if(i>=0)return i}return -1},ia=idx('AGENTE'),ic=idx('COORDINADOR'),it=idx('TMO'),ig=idx('Gestionado (Entrante)');if([ia,ic,it].some(i=>i<0))throw Error('No encuentro las columnas AGENTE, COORDINADOR y TMO.');rows=g.slice(1).map(r=>({agent:String(r[ia]??'').trim(),coord:String(r[ic]??'').trim(),calls:Number(r[ig]??0)||0,tmo:Number(r[it])||0})).filter(r=>r.agent&&r.coord);fill();dash.hidden=false;render()}
-function fill(){const set=(el,v,l)=>el.innerHTML='<option value="">'+l+'</option>'+[...new Set(v)].sort((a,b)=>a.localeCompare(b,'es')).map(x=>`<option>${esc(x)}</option>`).join('');set(coord,rows.map(r=>r.coord),'Todos');set(agent,rows.map(r=>r.agent),'Todos')}
-function fmt(s){s=Math.round(s||0);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+async function process(g) {
+  // ... (tu código actual de leer columnas e iterar) ...
+  // En lugar de solo hacer: dash.hidden=false; render();
+  // Haz esto:
+  
+  // Primero, guardar en Supabase
+  document.getElementById('status').textContent = 'Subiendo datos a la nube...';
+  
+  // Mapear tus filas al formato de la base de datos
+  const datosParaSubir = rows.map(r => ({
+    agente: r.agent,
+    coordinador: r.coord,
+    tmo: r.tmo,
+    llamadas: r.calls
+  }));
 
-function render(){
-  const target=Math.max(1,Number(goal.value)||280),q=norm(search.value);
-  let f=rows.filter(r=>(!coord.value||r.coord===coord.value)&&(!agent.value||r.agent===agent.value)&&(!q||norm(r.agent).includes(q)))
-    .map(r=>({...r,ok:r.tmo<=target}))
-    .filter(r=>!state.value||(state.value==='ok'?r.ok:!r.ok));
+  // Borrar datos viejos (opcional, para que no se dupliquen)
+  await supabaseClient.from('gestiones').delete().neq('id', 0);
 
-  const calls=f.reduce((a,r)=>a+r.calls,0),
-        weighted=calls?f.reduce((a,r)=>a+r.tmo*r.calls,0)/calls:0,
-        ok=f.filter(r=>r.ok).length,bad=f.length-ok,
-        pct=f.length?Math.round(ok*100/f.length):0;
-
-  $('#tmo').textContent=fmt(weighted);
-  $('#calls').textContent=calls.toLocaleString('es-CO');
-  $('#agents').textContent=new Set(f.map(r=>r.agent)).size;
-  $('#coords').textContent=new Set(f.map(r=>r.coord)).size;
-  $('#compliance').textContent=$('#donutText').textContent=pct+'%';
-  $('#inGoal').textContent=$('#legendOk').textContent=ok;
-  $('#outGoal').textContent=$('#legendBad').textContent=bad;
-  $('#goalLabel').textContent=target+' s ('+fmt(target)+')';
-  $('#donut').style.background=`conic-gradient(#12B76A 0 ${pct}%,#F04438 ${pct}% 100%)`;
-
-  const gs={};
-  f.forEach(r=>{const x=gs[r.coord]||(gs[r.coord]={c:0,s:0});x.c+=r.calls;x.s+=r.tmo*r.calls});
-  const cg=Object.entries(gs).map(([name,x])=>({name,tmo:x.c?x.s/x.c:0})).sort((a,b)=>a.tmo-b.tmo),
-        mx=Math.max(target,...cg.map(x=>x.tmo),1);
-  $('#coordBars').innerHTML=cg.map(x=>`<div class="barrow"><span title="${esc(x.name)}">${esc(x.name)}</span><div class="track"><div class="fill" style="width:${Math.max(3,x.tmo/mx*100)}%;background:${x.tmo<=target?'#12B76A':'#F04438'}"></div></div><b>${fmt(x.tmo)}</b></div>`).join('')||'<div class="empty">Sin datos</div>';
-
-  const rank=a=>`<table><tbody>${a.map((r,i)=>`<tr><td>${i+1}. ${esc(r.agent)}</td><td class="num"><b>${fmt(r.tmo)}</b></td><td><span class="statuspill ${r.ok?'ok':'bad'}">${r.ok?'En objetivo':'Fuera'}</span></td></tr>`).join('')}</tbody></table>`;
-  $('#best').innerHTML=rank([...f].sort((a,b)=>a.tmo-b.tmo).slice(0,10));
-  $('#worst').innerHTML=rank([...f].sort((a,b)=>b.tmo-a.tmo).slice(0,10));
-
-  body.innerHTML=f.length?[...f].sort((a,b)=>b.tmo-a.tmo).map(r=>`<tr class="${r.ok?'rowok':'rowbad'}"><td><b>${esc(r.agent)}</b></td><td><span class="pill">${esc(r.coord)}</span></td><td class="num">${r.calls}</td><td class="num"><b>${fmt(r.tmo)}</b></td><td><span class="statuspill ${r.ok?'ok':'bad'}">${r.ok?'En objetivo':'Fuera de objetivo'}</span></td></tr>`).join(''):'<tr><td colspan="5" class="empty">No hay resultados.</td></tr>';
+  // Insertar datos nuevos
+  const { error } = await supabaseClient.from('gestiones').insert(datosParaSubir);
+  
+  if (error) {
+    document.getElementById('status').textContent = 'Error al subir: ' + error.message;
+  } else {
+    document.getElementById('status').textContent = '✅ Datos subidos a la nube correctamente.';
+    // Recargar los datos desde la nube para verlos
+    const { data: { session } } = await supabaseClient.auth.getSession();
+    cargarDatosDesdeSupabase(session.user.id);
+  }
 }
-
-async function load(f){
-  if(!f)return;
-  status.textContent='Procesando...';
-  try{process(await readXlsx(f));status.textContent=`✅ ${f.name} · ${rows.length} registros cargados`}
-  catch(e){dash.hidden=true;status.textContent='❌ '+e.message}
-}
-file.addEventListener('change',e=>load(e.target.files[0]));
-[coord,agent,state,search,goal].forEach(x=>x.addEventListener((x===search||x===goal)?'input':'change',render));
-drop.addEventListener('dragover',e=>e.preventDefault());
-drop.addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files[0])});
-})();
 </script>
 </body>
 </html>
