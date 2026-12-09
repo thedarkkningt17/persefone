@@ -231,7 +231,7 @@ tbody tr:last-child td{border-bottom:none}
 </head>
 <body>
 
-<!-- PANTALLA DE LOGIN (Fuera de la app para que sea visible siempre) -->
+<!-- PANTALLA DE LOGIN -->
 <div id="loginScreen" style="position: fixed; inset: 0; background: #F7F8FA; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px;">
   <div style="background: #fff; padding: 40px; border-radius: 16px; box-shadow: 0 12px 32px rgba(16,24,40,.12); width: 100%; max-width: 400px; text-align: center; border: 1px solid #E6E8EC;">
     <div style="width: 50px; height: 50px; border-radius: 12px; background: #DF0000; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; margin: 0 auto 20px; box-shadow: 0 4px 12px rgba(223,0,0,.3);">TMO</div>
@@ -517,8 +517,83 @@ tbody tr:last-child td{border-bottom:none}
     body.innerHTML = f.length ? [...f].sort((a, b) => b.tmo - a.tmo).map(r => `<tr class="${r.ok ? 'rowok' : 'rowbad'}"><td><b>${esc(r.agent)}</b></td><td><span class="pill">${esc(r.coord)}</span></td><td class="num">${r.calls}</td><td class="num"><b>${fmt(r.tmo)}</b></td><td><span class="statuspill ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'En objetivo' : 'Fuera de objetivo'}</span></td></tr>`).join('') : '<tr><td colspan="5" class="empty">No hay resultados.</td></tr>';
   }
 
-  /* ========== LÓGICA DE AUTENTICACIÓN ========== */
-    async function cargarDatos() {
+  /* ========== LÓGICA DE AUTENTICACIÓN Y CARGA ========== */
+  const loginScreen = document.getElementById('loginScreen');
+  const appContainer = document.getElementById('app');
+  const loginForm = document.getElementById('loginForm');
+  const loginInput = document.getElementById('loginInput');
+  const loginPassword = document.getElementById('loginPassword');
+  const loginBtn = document.getElementById('loginBtn');
+  const loginError = document.getElementById('loginError');
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  async function checkAuth() {
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (session) {
+      loginScreen.style.display = 'none';
+      appContainer.style.display = 'flex';
+      logoutBtn.style.display = 'block';
+      await verificarRol(session.user.id);
+    } else {
+      loginScreen.style.display = 'flex';
+      appContainer.style.display = 'none';
+    }
+  }
+
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    loginBtn.textContent = 'Entrando...';
+    loginBtn.style.opacity = '0.7';
+    loginError.style.display = 'none';
+
+    const inputUsuario = loginInput.value.trim();
+    const emailFinal = `${inputUsuario}@mediamarkt.local`;
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: emailFinal,
+      password: loginPassword.value
+    });
+
+    if (error) {
+      loginError.textContent = '❌ ' + (error.message === 'Invalid login credentials' ? 'DNI o contraseña incorrectos.' : error.message);
+      loginError.style.display = 'block';
+      loginBtn.textContent = 'Iniciar Sesión';
+      loginBtn.style.opacity = '1';
+    } else {
+      window.location.reload();
+    }
+  });
+
+  logoutBtn.addEventListener('click', async () => {
+    await supabase.auth.signOut();
+    window.location.reload();
+  });
+
+  async function verificarRol(userId) {
+    const { data: perfil, error } = await supabase.from('perfiles').select('*').eq('id', userId).single();
+    
+    if (error || !perfil) {
+      status.textContent = '❌ Error: No tienes un perfil asignado.';
+      return;
+    }
+
+    userRole = perfil.rol;
+    document.querySelector('.topbar__avatar').textContent = perfil.nombre.substring(0, 2).toUpperCase();
+    document.querySelector('.topbar__title').innerHTML = `Hola, ${perfil.nombre} <span>· ${userRole.toUpperCase()}</span>`;
+
+    if (userRole === 'admin') {
+      drop.style.display = 'flex';
+      status.textContent = '✅ Modo Admin: Sube un archivo.';
+    } else {
+      drop.style.display = 'none';
+      status.textContent = `✅ Mostrando tu información.`;
+    }
+
+    cargarDatos();
+  }
+
+  async function cargarDatos() {
     status.textContent = 'Cargando datos...';
     const { data: gestiones, error } = await supabase.from('gestiones').select('*');
     
@@ -527,11 +602,10 @@ tbody tr:last-child td{border-bottom:none}
       return;
     }
 
-    // 1. Agrupar datos para evitar duplicados (Misma agente, mismo coordinador)
+    // Agrupar datos para evitar duplicados (Mismo agente, mismo coordinador)
     const agrupados = {};
     
     gestiones.forEach(g => {
-      // Creamos una clave única combinando el agente y el coordinador
       const clave = `${g.agente}_${g.coordinador}`;
       
       if (!agrupados[clave]) {
@@ -543,17 +617,15 @@ tbody tr:last-child td{border-bottom:none}
         };
       }
       
-      // Sumamos las gestiones y acumulamos el TMO (TMO * Gestiones) para luego promediar
       agrupados[clave].calls += g.llamadas;
       agrupados[clave].tmoTotal += (g.tmo * g.llamadas);
     });
 
-    // 2. Convertimos el objeto agrupado en un array y calculamos el TMO ponderado real
     rows = Object.values(agrupados).map(g => ({
       agent: g.agent,
       coord: g.coord,
       calls: g.calls,
-      tmo: g.calls > 0 ? (g.tmoTotal / g.calls) : 0 // Evitamos división por cero
+      tmo: g.calls > 0 ? (g.tmoTotal / g.calls) : 0
     }));
 
     fill();
@@ -595,7 +667,7 @@ tbody tr:last-child td{border-bottom:none}
     }
   });
 
-  // Iniciar la aplicación (Solo una vez al final)
+  // Iniciar la aplicación
   checkAuth();
 
 })();
