@@ -518,83 +518,7 @@ tbody tr:last-child td{border-bottom:none}
   }
 
   /* ========== LÓGICA DE AUTENTICACIÓN ========== */
-  const loginScreen = document.getElementById('loginScreen');
-  const appContainer = document.getElementById('app');
-  const loginForm = document.getElementById('loginForm');
-  const loginInput = document.getElementById('loginInput');
-  const loginPassword = document.getElementById('loginPassword');
-  const loginBtn = document.getElementById('loginBtn');
-  const loginError = document.getElementById('loginError');
-  const logoutBtn = document.getElementById('logoutBtn');
-
-  async function checkAuth() {
-    const { data: { session } } = await supabase.auth.getSession();
-    
-    if (session) {
-      loginScreen.style.display = 'none';
-      appContainer.style.display = 'flex';
-      logoutBtn.style.display = 'block';
-      await verificarRol(session.user.id);
-    } else {
-      loginScreen.style.display = 'flex';
-      appContainer.style.display = 'none';
-    }
-  }
-
-  loginForm.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    loginBtn.textContent = 'Entrando...';
-    loginBtn.style.opacity = '0.7';
-    loginError.style.display = 'none';
-
-    // Tomamos lo que escribió el usuario (el DNI) y le agregamos el dominio ficticio
-    const inputUsuario = loginInput.value.trim();
-    const emailFinal = `${inputUsuario}@mediamarkt.local`;
-
-    const { error } = await supabase.auth.signInWithPassword({
-      email: emailFinal,
-      password: loginPassword.value
-    });
-
-    if (error) {
-      loginError.textContent = '❌ ' + (error.message === 'Invalid login credentials' ? 'DNI o contraseña incorrectos.' : error.message);
-      loginError.style.display = 'block';
-      loginBtn.textContent = 'Iniciar Sesión';
-      loginBtn.style.opacity = '1';
-    } else {
-      window.location.reload();
-    }
-  });
-
-  logoutBtn.addEventListener('click', async () => {
-    await supabase.auth.signOut();
-    window.location.reload();
-  });
-
-  async function verificarRol(userId) {
-    const { data: perfil, error } = await supabase.from('perfiles').select('*').eq('id', userId).single();
-    
-    if (error || !perfil) {
-      status.textContent = '❌ Error: No tienes un perfil asignado.';
-      return;
-    }
-
-    userRole = perfil.rol;
-    document.querySelector('.topbar__avatar').textContent = perfil.nombre.substring(0, 2).toUpperCase();
-    document.querySelector('.topbar__title').innerHTML = `Hola, ${perfil.nombre} <span>· ${userRole.toUpperCase()}</span>`;
-
-    if (userRole === 'admin') {
-      drop.style.display = 'flex';
-      status.textContent = '✅ Modo Admin: Sube un archivo.';
-    } else {
-      drop.style.display = 'none';
-      status.textContent = `✅ Mostrando tu información.`;
-    }
-
-    cargarDatos();
-  }
-
-  async function cargarDatos() {
+    async function cargarDatos() {
     status.textContent = 'Cargando datos...';
     const { data: gestiones, error } = await supabase.from('gestiones').select('*');
     
@@ -603,18 +527,40 @@ tbody tr:last-child td{border-bottom:none}
       return;
     }
 
-    rows = gestiones.map(g => ({
-      agent: g.agente,
-      coord: g.coordinador,
-      calls: g.llamadas,
-      tmo: g.tmo
+    // 1. Agrupar datos para evitar duplicados (Misma agente, mismo coordinador)
+    const agrupados = {};
+    
+    gestiones.forEach(g => {
+      // Creamos una clave única combinando el agente y el coordinador
+      const clave = `${g.agente}_${g.coordinador}`;
+      
+      if (!agrupados[clave]) {
+        agrupados[clave] = {
+          agent: g.agente,
+          coord: g.coordinador,
+          calls: 0,
+          tmoTotal: 0
+        };
+      }
+      
+      // Sumamos las gestiones y acumulamos el TMO (TMO * Gestiones) para luego promediar
+      agrupados[clave].calls += g.llamadas;
+      agrupados[clave].tmoTotal += (g.tmo * g.llamadas);
+    });
+
+    // 2. Convertimos el objeto agrupado en un array y calculamos el TMO ponderado real
+    rows = Object.values(agrupados).map(g => ({
+      agent: g.agent,
+      coord: g.coord,
+      calls: g.calls,
+      tmo: g.calls > 0 ? (g.tmoTotal / g.calls) : 0 // Evitamos división por cero
     }));
 
     fill();
     dash.hidden = false;
     render();
     
-    if (userRole === 'admin') status.textContent = `✅ ${rows.length} registros cargados.`;
+    if (userRole === 'admin') status.textContent = `✅ ${rows.length} registros agrupados cargados.`;
     else status.textContent = `✅ Mostrando tu información.`;
   }
 
