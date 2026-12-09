@@ -418,7 +418,7 @@ tbody tr:last-child td{border-bottom:none}
   'use strict';
 
   // ==========================================
-  // CONFIGURACIÓN DE SUPABASE (Reemplaza estos datos)
+  // CONFIGURACIÓN DE SUPABASE
   // ==========================================
   const SUPABASE_URL = 'https://tjdnprfmnqvcxdizjgvv.supabase.co'; 
   const SUPABASE_ANON_KEY = 'sb_publishable_pEedmAUCUaBJYh65syDZDQ_rG1cT45h'; 
@@ -430,7 +430,7 @@ tbody tr:last-child td{border-bottom:none}
   let rows = [];
   let userRole = null;
 
-  /* ========== SIDEBAR UI (Igual que tu código original) ========== */
+  /* ========== SIDEBAR UI ========== */
   const app = document.getElementById('app'), overlay = document.getElementById('overlay'), hamburger = document.getElementById('hamburger'), btnCollapse = document.getElementById('btnCollapse');
   btnCollapse.addEventListener('click', () => app.classList.toggle('is-collapsed'));
   hamburger.addEventListener('click', () => app.classList.toggle('is-mobile-open'));
@@ -443,7 +443,7 @@ tbody tr:last-child td{border-bottom:none}
     el.textContent = txt.charAt(0).toUpperCase() + txt.slice(1);
   })();
 
-  /* ========== XLSX PARSER (Igual que tu código original) ========== */
+  /* ========== XLSX PARSER ========== */
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const u16 = (a, o) => a[o] | a[o + 1] << 8, u32 = (a, o) => (a[o] | a[o + 1] << 8 | a[o + 2] << 16 | a[o + 3] << 24) >>> 0;
   async function unzip(buf) { const a = new Uint8Array(buf); let p = a.length - 22; while (p >= 0 && u32(a, p) !== 0x06054b50) p--; if (p < 0) throw Error('El archivo no parece ser un XLSX válido.'); const n = u16(a, p + 10), cd = u32(a, p + 16), out = {}; let q = cd; for (let i = 0; i < n; i++) { const method = u16(a, q + 10), cs = u32(a, q + 20), fn = u16(a, q + 28), ex = u16(a, q + 30), cm = u16(a, q + 32), lo = u32(a, q + 42), name = new TextDecoder().decode(a.slice(q + 46, q + 46 + fn)), lfn = u16(a, lo + 26), lex = u16(a, lo + 28), data = a.slice(lo + 30 + lfn + lex, lo + 30 + lfn + lex + cs); if (!name.endsWith('/')) { if (method === 0) out[name] = data; else if (method === 8) { const ds = new DecompressionStream('deflate-raw'); out[name] = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer()) } } q += 46 + fn + ex + cm } return out }
@@ -453,7 +453,7 @@ tbody tr:last-child td{border-bottom:none}
   async function readXlsx(f) { const z = await unzip(await f.arrayBuffer()), ss = []; xml(text(z, 'xl/sharedStrings.xml')).querySelectorAll('si').forEach(x => ss.push([...x.querySelectorAll('t')].map(t => t.textContent).join(''))); const wb = xml(text(z, 'xl/workbook.xml')), rels = xml(text(z, 'xl/_rels/workbook.xml.rels')), rm = {}; rels.querySelectorAll('Relationship').forEach(r => rm[r.getAttribute('Id')] = r.getAttribute('Target')); let target = ''; for (const s of wb.querySelectorAll('sheet')) { const id = s.getAttribute('r:id') || s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'); if ((s.getAttribute('name') || '').trim().toUpperCase() === 'GESTION') { target = rm[id]; break } } if (!target) throw Error('No se encontró la hoja GESTION.'); target = 'xl/' + target.replace(/^\/?xl\//, '').replace(/^\.\.\//, ''); const grid = []; xml(text(z, target)).querySelectorAll('sheetData row').forEach(r => { const a = []; r.querySelectorAll('c').forEach(c => a[col(c.getAttribute('r'))] = val(c, ss)); grid.push(a) }); return grid }
   const norm = x => String(x ?? '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-  /* ========== PROCESO (Modificado para subir a Supabase) ========== */
+  /* ========== PROCESO (Excel a Supabase) ========== */
   async function process(g) {
     const h = g[0].map(norm), idx = (...ns) => { for (const n of ns) { const i = h.indexOf(norm(n)); if (i >= 0) return i } return -1 }, ia = idx('AGENTE'), ic = idx('COORDINADOR'), it = idx('TMO'), ig = idx('Gestionado (Entrante)');
     if ([ia, ic, it].some(i => i < 0)) throw Error('No encuentro las columnas AGENTE, COORDINADOR y TMO.');
@@ -468,17 +468,11 @@ tbody tr:last-child td{border-bottom:none}
     if (parsedRows.length === 0) throw Error('El archivo no tiene datos válidos.');
 
     status.textContent = 'Subiendo datos a Supabase...';
-    
-    // 1. Borrar datos anteriores (opcional, pero recomendado para que no se dupliquen)
     await supabase.from('gestiones').delete().neq('id', 0);
-    
-    // 2. Insertar nuevos datos
     const { error } = await supabase.from('gestiones').insert(parsedRows);
     if (error) throw error;
 
     status.textContent = `✅ Datos actualizados en la nube (${parsedRows.length} registros).`;
-    
-    // 3. Recargar el dashboard
     cargarDatos();
   }
 
@@ -524,38 +518,61 @@ tbody tr:last-child td{border-bottom:none}
     body.innerHTML = f.length ? [...f].sort((a, b) => b.tmo - a.tmo).map(r => `<tr class="${r.ok ? 'rowok' : 'rowbad'}"><td><b>${esc(r.agent)}</b></td><td><span class="pill">${esc(r.coord)}</span></td><td class="num">${r.calls}</td><td class="num"><b>${fmt(r.tmo)}</b></td><td><span class="statuspill ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'En objetivo' : 'Fuera de objetivo'}</span></td></tr>`).join('') : '<tr><td colspan="5" class="empty">No hay resultados.</td></tr>';
   }
 
-  /* ========== LÓGICA DE SUPABASE ========== */
-  
-  // 1. Autenticación básica (Prompt para no dañar tu HTML actual)
+  /* ========== LÓGICA DE AUTENTICACIÓN ========== */
+  const loginScreen = document.getElementById('loginScreen');
+  const appContainer = document.getElementById('app');
+  const loginForm = document.getElementById('loginForm');
+  const loginEmail = document.getElementById('loginEmail');
+  const loginPassword = document.getElementById('loginPassword');
+  const loginBtn = document.getElementById('loginBtn');
+  const loginError = document.getElementById('loginError');
+  const logoutBtn = document.getElementById('logoutBtn');
+
   async function checkAuth() {
     const { data: { session } } = await supabase.auth.getSession();
     
-    if (!session) {
-      const email = prompt("🔒 Acceso Restringido\n\nIngresa tu correo:");
-      if (!email) return;
-      const password = prompt("Ingresa tu contraseña:");
-      if (!password) return;
-
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        alert("❌ Error al entrar: " + error.message);
-        location.reload(); // Recargar para volver a pedir
-      } else {
-        location.reload(); // Recargar para cargar la sesión
-      }
-    } else {
-      // Hay sesión, verificamos el rol
+    if (session) {
+      loginScreen.style.display = 'none';
+      appContainer.style.display = 'flex';
+      logoutBtn.style.display = 'block';
       await verificarRol(session.user.id);
+    } else {
+      loginScreen.style.display = 'flex';
+      appContainer.style.display = 'none';
     }
   }
 
-  // 2. Verificar quién es y cargar datos
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    loginBtn.textContent = 'Entrando...';
+    loginBtn.style.opacity = '0.7';
+    loginError.style.display = 'none';
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: loginEmail.value,
+      password: loginPassword.value
+    });
+
+    if (error) {
+      loginError.textContent = '❌ ' + (error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos.' : error.message);
+      loginError.style.display = 'block';
+      loginBtn.textContent = 'Iniciar Sesión';
+      loginBtn.style.opacity = '1';
+    } else {
+      window.location.reload();
+    }
+  });
+
+  logoutBtn.addEventListener('click', async () => {
+    await supabase.auth.signOut();
+    window.location.reload();
+  });
+
   async function verificarRol(userId) {
-    // Buscamos el perfil del usuario
     const { data: perfil, error } = await supabase.from('perfiles').select('*').eq('id', userId).single();
     
     if (error || !perfil) {
-      status.textContent = '❌ Error: No tienes un perfil asignado en la base de datos.';
+      status.textContent = '❌ Error: No tienes un perfil asignado.';
       return;
     }
 
@@ -564,23 +581,18 @@ tbody tr:last-child td{border-bottom:none}
     document.querySelector('.topbar__title').innerHTML = `Hola, ${perfil.nombre} <span>· ${userRole.toUpperCase()}</span>`;
 
     if (userRole === 'admin') {
-      // El admin ve la caja de subir Excel
       drop.style.display = 'flex';
-      status.textContent = '✅ Modo Admin: Sube un archivo o espera datos.';
+      status.textContent = '✅ Modo Admin: Sube un archivo.';
     } else {
-      // Los agentes/coordinadores NO ven la caja de subir Excel
-      drop.style.display = 'none'; // <-- Forzamos a que desaparezca por completo
+      drop.style.display = 'none';
       status.textContent = `✅ Mostrando tu información.`;
     }
 
-    // Cargar los datos filtrados por seguridad (RLS)
     cargarDatos();
   }
 
-  // 3. Traer los datos de la nube
   async function cargarDatos() {
     status.textContent = 'Cargando datos...';
-    
     const { data: gestiones, error } = await supabase.from('gestiones').select('*');
     
     if (error) {
@@ -588,7 +600,6 @@ tbody tr:last-child td{border-bottom:none}
       return;
     }
 
-    // Adaptamos los datos de Supabase al formato de tu código original
     rows = gestiones.map(g => ({
       agent: g.agente,
       coord: g.coordinador,
@@ -600,33 +611,26 @@ tbody tr:last-child td{border-bottom:none}
     dash.hidden = false;
     render();
     
-    if (userRole === 'admin') {
-       status.textContent = `✅ ${rows.length} registros cargados desde la nube.`;
-    } else {
-       status.textContent = `✅ Mostrando tu información.`;
-    }
+    if (userRole === 'admin') status.textContent = `✅ ${rows.length} registros cargados.`;
+    else status.textContent = `✅ Mostrando tu información.`;
   }
 
   /* ========== EVENTOS ========== */
-  
-  // Evento para cuando el admin sube el archivo
   file.addEventListener('change', async (e) => {
     const f = e.target.files[0];
     if (!f) return;
     status.textContent = 'Procesando archivo Excel...';
     try {
       const grid = await readXlsx(f);
-      await process(grid); // process ahora sube a Supabase
+      await process(grid);
     } catch (err) {
       dash.hidden = true;
       status.textContent = '❌ ' + err.message;
     }
   });
 
-  // Filtros
   [coord, agent, state, search, goal].forEach(x => x.addEventListener((x === search || x === goal) ? 'input' : 'change', render));
   
-  // Drag & Drop
   drop.addEventListener('dragover', e => e.preventDefault());
   drop.addEventListener('drop', async (e) => {
     e.preventDefault();
@@ -642,11 +646,10 @@ tbody tr:last-child td{border-bottom:none}
     }
   });
 
-  // Iniciar la app
+  // Iniciar la aplicación (Solo una vez)
   checkAuth();
 
 })();
-</script>
 </script>
 </body>
 </html>
