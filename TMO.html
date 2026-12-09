@@ -231,8 +231,28 @@ tbody tr:last-child td{border-bottom:none}
 </head>
 <body>
 
-<div class="app" id="app">
-
+<div class="app" id="app" style="display: none;">
+  <!-- PANTALLA DE LOGIN -->
+  <div id="loginScreen" style="position: fixed; inset: 0; background: #F7F8FA; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px;">
+    <div style="background: #fff; padding: 40px; border-radius: 16px; box-shadow: 0 12px 32px rgba(16,24,40,.12); width: 100%; max-width: 400px; text-align: center; border: 1px solid #E6E8EC;">
+      <div style="width: 50px; height: 50px; border-radius: 12px; background: #DF0000; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; margin: 0 auto 20px; box-shadow: 0 4px 12px rgba(223,0,0,.3);">TMO</div>
+      <h2 style="font-size: 20px; font-weight: 800; color: #1A1A1A; margin-bottom: 5px;">MediaMarkt</h2>
+      <p style="font-size: 13px; color: #6B6B6B; margin-bottom: 25px;">Ingresa tus credenciales para acceder al panel</p>
+      
+      <form id="loginForm" style="display: flex; flex-direction: column; gap: 15px; text-align: left;">
+        <label style="font-size: 12px; font-weight: 700; color: #3A3A3A;">Correo electrónico
+          <input type="email" id="loginEmail" required style="width: 100%; margin-top: 5px; padding: 10px 14px; border: 1px solid #E6E8EC; border-radius: 8px; font-family: inherit; font-size: 14px; outline: none; transition: border 0.2s;">
+        </label>
+        <label style="font-size: 12px; font-weight: 700; color: #3A3A3A;">Contraseña
+          <input type="password" id="loginPassword" required style="width: 100%; margin-top: 5px; padding: 10px 14px; border: 1px solid #E6E8EC; border-radius: 8px; font-family: inherit; font-size: 14px; outline: none; transition: border 0.2s;">
+        </label>
+        <div id="loginError" style="color: #F04438; font-size: 12px; font-weight: 600; display: none; text-align: center;"></div>
+        <button type="submit" id="loginBtn" style="margin-top: 10px; padding: 12px; background: #DF0000; color: #fff; border: none; border-radius: 8px; font-weight: 800; font-size: 14px; cursor: pointer; transition: background 0.2s;">Iniciar Sesión</button>
+      </form>
+    </div>
+  </div>
+  <!-- FIN PANTALLA DE LOGIN -->
+  
   <!-- SIDEBAR -->
   <aside class="sidebar" id="sidebar">
     <a class="sidebar__brand" href="#">
@@ -285,8 +305,10 @@ tbody tr:last-child td{border-bottom:none}
         </button>
         <div class="topbar__title">Dashboard Ejecutivo <span>· TMO</span></div>
       </div>
-      <div class="topbar__right">
+            <div class="topbar__right">
         <span class="topbar__date" id="topbarDate"></span>
+        <!-- BOTÓN DE CERRAR SESIÓN -->
+        <button type="button" id="logoutBtn" style="background: none; border: none; color: #6B6B6B; font-size: 12px; font-weight: 700; cursor: pointer; display: none; padding: 5px 10px; border-radius: 6px; transition: background 0.2s;" onmouseover="this.style.background='#FEE4E2'; this.style.color='#B42318'" onmouseout="this.style.background='none'; this.style.color='#6B6B6B'">Cerrar Sesión</button>
         <div class="topbar__avatar">MM</div>
       </div>
     </header>
@@ -543,11 +565,12 @@ tbody tr:last-child td{border-bottom:none}
 
     if (userRole === 'admin') {
       // El admin ve la caja de subir Excel
-      drop.hidden = false;
+      drop.style.display = 'flex';
       status.textContent = '✅ Modo Admin: Sube un archivo o espera datos.';
     } else {
       // Los agentes/coordinadores NO ven la caja de subir Excel
-      drop.hidden = true;
+      drop.style.display = 'none'; // <-- Forzamos a que desaparezca por completo
+      status.textContent = `✅ Mostrando tu información.`;
     }
 
     // Cargar los datos filtrados por seguridad (RLS)
