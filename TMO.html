@@ -239,8 +239,8 @@ tbody tr:last-child td{border-bottom:none}
     <p style="font-size: 13px; color: #6B6B6B; margin-bottom: 25px;">Ingresa tus credenciales para acceder al panel</p>
     
     <form id="loginForm" style="display: flex; flex-direction: column; gap: 15px; text-align: left;">
-      <label style="font-size: 12px; font-weight: 700; color: #3A3A3A;">Correo electrónico
-        <input type="email" id="loginEmail" required style="width: 100%; margin-top: 5px; padding: 10px 14px; border: 1px solid #E6E8EC; border-radius: 8px; font-family: inherit; font-size: 14px; outline: none; transition: border 0.2s;">
+      <label style="font-size: 12px; font-weight: 700; color: #3A3A3A;">Usuario (DNI)
+        <input type="text" id="loginInput" required placeholder="Ej: 10203040" style="width: 100%; margin-top: 5px; padding: 10px 14px; border: 1px solid #E6E8EC; border-radius: 8px; font-family: inherit; font-size: 14px; outline: none; transition: border 0.2s;">
       </label>
       <label style="font-size: 12px; font-weight: 700; color: #3A3A3A;">Contraseña
         <input type="password" id="loginPassword" required style="width: 100%; margin-top: 5px; padding: 10px 14px; border: 1px solid #E6E8EC; border-radius: 8px; font-family: inherit; font-size: 14px; outline: none; transition: border 0.2s;">
@@ -521,7 +521,7 @@ tbody tr:last-child td{border-bottom:none}
   const loginScreen = document.getElementById('loginScreen');
   const appContainer = document.getElementById('app');
   const loginForm = document.getElementById('loginForm');
-  const loginEmail = document.getElementById('loginEmail');
+  const loginInput = document.getElementById('loginInput');
   const loginPassword = document.getElementById('loginPassword');
   const loginBtn = document.getElementById('loginBtn');
   const loginError = document.getElementById('loginError');
@@ -547,13 +547,17 @@ tbody tr:last-child td{border-bottom:none}
     loginBtn.style.opacity = '0.7';
     loginError.style.display = 'none';
 
+    // Tomamos lo que escribió el usuario (el DNI) y le agregamos el dominio ficticio
+    const inputUsuario = loginInput.value.trim();
+    const emailFinal = `${inputUsuario}@mediamarkt.local`;
+
     const { error } = await supabase.auth.signInWithPassword({
-      email: loginEmail.value,
+      email: emailFinal,
       password: loginPassword.value
     });
 
     if (error) {
-      loginError.textContent = '❌ ' + (error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos.' : error.message);
+      loginError.textContent = '❌ ' + (error.message === 'Invalid login credentials' ? 'DNI o contraseña incorrectos.' : error.message);
       loginError.style.display = 'block';
       loginBtn.textContent = 'Iniciar Sesión';
       loginBtn.style.opacity = '1';
