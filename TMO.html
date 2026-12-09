@@ -388,127 +388,242 @@ tbody tr:last-child td{border-bottom:none}
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+<!-- Añadimos la librería de Supabase justo antes del script -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-// 1. Configura tus credenciales de Supabase
-// Las encuentras en Project Settings > API (Project URL y anon public)
-const SUPABASE_URL = 'https://tjdnprfmnqvcxdizjgvv.supabase.co/rest/v1/';
-const SUPABASE_ANON_KEY = 'sb_publishable_pEedmAUCUaBJYh65syDZDQ_rG1cT45h';
+<script>
+(async () => {
+  'use strict';
 
-// 2. Inicializar Supabase
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  // ==========================================
+  // CONFIGURACIÓN DE SUPABASE (Reemplaza estos datos)
+  // ==========================================
+  const SUPABASE_URL = 'https://tjdnprfmnqvcxdizjgvv.supabase.co/rest/v1/'; 
+  const SUPABASE_ANON_KEY = 'sb_publishable_pEedmAUCUaBJYh65syDZDQ_rG1cT45h'; 
 
-// 3. Verificar sesión al cargar la página
-async function checkSession() {
-  const { data: { session } } = await supabaseClient.auth.getSession();
-  
-  if (session) {
-    // Si hay sesión, traemos los datos de la base de datos
-    cargarDatosDesdeSupabase(session.user.id);
-  } else {
-    // Si no hay sesión, pedimos login (puedes usar un prompt básico por ahora)
-    const email = prompt("Ingresa tu correo:");
-    const password = prompt("Ingresa tu contraseña:");
+  // Inicializar Supabase
+  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const $ = s => document.querySelector(s), file = $('#file'), status = $('#status'), dash = $('#dash'), coord = $('#coord'), agent = $('#agent'), state = $('#state'), search = $('#search'), goal = $('#goal'), body = $('#body'), drop = $('#drop');
+  let rows = [];
+  let userRole = null;
+
+  /* ========== SIDEBAR UI (Igual que tu código original) ========== */
+  const app = document.getElementById('app'), overlay = document.getElementById('overlay'), hamburger = document.getElementById('hamburger'), btnCollapse = document.getElementById('btnCollapse');
+  btnCollapse.addEventListener('click', () => app.classList.toggle('is-collapsed'));
+  hamburger.addEventListener('click', () => app.classList.toggle('is-mobile-open'));
+  overlay.addEventListener('click', () => app.classList.remove('is-mobile-open'));
+  (function pintarFecha() {
+    const el = document.getElementById('topbarDate');
+    if (!el) return;
+    const now = new Date();
+    const txt = now.toLocaleDateString('es-ES', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+    el.textContent = txt.charAt(0).toUpperCase() + txt.slice(1);
+  })();
+
+  /* ========== XLSX PARSER (Igual que tu código original) ========== */
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const u16 = (a, o) => a[o] | a[o + 1] << 8, u32 = (a, o) => (a[o] | a[o + 1] << 8 | a[o + 2] << 16 | a[o + 3] << 24) >>> 0;
+  async function unzip(buf) { const a = new Uint8Array(buf); let p = a.length - 22; while (p >= 0 && u32(a, p) !== 0x06054b50) p--; if (p < 0) throw Error('El archivo no parece ser un XLSX válido.'); const n = u16(a, p + 10), cd = u32(a, p + 16), out = {}; let q = cd; for (let i = 0; i < n; i++) { const method = u16(a, q + 10), cs = u32(a, q + 20), fn = u16(a, q + 28), ex = u16(a, q + 30), cm = u16(a, q + 32), lo = u32(a, q + 42), name = new TextDecoder().decode(a.slice(q + 46, q + 46 + fn)), lfn = u16(a, lo + 26), lex = u16(a, lo + 28), data = a.slice(lo + 30 + lfn + lex, lo + 30 + lfn + lex + cs); if (!name.endsWith('/')) { if (method === 0) out[name] = data; else if (method === 8) { const ds = new DecompressionStream('deflate-raw'); out[name] = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer()) } } q += 46 + fn + ex + cm } return out }
+  const text = (z, n) => z[n] ? new TextDecoder().decode(z[n]) : '', xml = s => new DOMParser().parseFromString(s, 'application/xml');
+  function col(r) { let n = 0; for (const c of r.match(/[A-Z]+/)[0]) n = n * 26 + c.charCodeAt(0) - 64; return n - 1 }
+  function val(c, ss) { const t = c.getAttribute('t'), v = c.querySelector('v'), inline = c.querySelector('is t'); if (t === 'inlineStr') return inline?.textContent || ''; if (!v) return ''; if (t === 's') return ss[+v.textContent] ?? ''; if (t === 'b') return v.textContent === '1'; if (t === 'str' || t === 'e' || t === 'd') return v.textContent; const n = Number(v.textContent); return Number.isFinite(n) ? n : v.textContent }
+  async function readXlsx(f) { const z = await unzip(await f.arrayBuffer()), ss = []; xml(text(z, 'xl/sharedStrings.xml')).querySelectorAll('si').forEach(x => ss.push([...x.querySelectorAll('t')].map(t => t.textContent).join(''))); const wb = xml(text(z, 'xl/workbook.xml')), rels = xml(text(z, 'xl/_rels/workbook.xml.rels')), rm = {}; rels.querySelectorAll('Relationship').forEach(r => rm[r.getAttribute('Id')] = r.getAttribute('Target')); let target = ''; for (const s of wb.querySelectorAll('sheet')) { const id = s.getAttribute('r:id') || s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'); if ((s.getAttribute('name') || '').trim().toUpperCase() === 'GESTION') { target = rm[id]; break } } if (!target) throw Error('No se encontró la hoja GESTION.'); target = 'xl/' + target.replace(/^\/?xl\//, '').replace(/^\.\.\//, ''); const grid = []; xml(text(z, target)).querySelectorAll('sheetData row').forEach(r => { const a = []; r.querySelectorAll('c').forEach(c => a[col(c.getAttribute('r'))] = val(c, ss)); grid.push(a) }); return grid }
+  const norm = x => String(x ?? '').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+  /* ========== PROCESO (Modificado para subir a Supabase) ========== */
+  async function process(g) {
+    const h = g[0].map(norm), idx = (...ns) => { for (const n of ns) { const i = h.indexOf(norm(n)); if (i >= 0) return i } return -1 }, ia = idx('AGENTE'), ic = idx('COORDINADOR'), it = idx('TMO'), ig = idx('Gestionado (Entrante)');
+    if ([ia, ic, it].some(i => i < 0)) throw Error('No encuentro las columnas AGENTE, COORDINADOR y TMO.');
     
-    if (email && password) {
-      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    const parsedRows = g.slice(1).map(r => ({
+      agente: String(r[ia] ?? '').trim(),
+      coordinador: String(r[ic] ?? '').trim(),
+      llamadas: Number(r[ig] ?? 0) || 0,
+      tmo: Number(r[it]) || 0
+    })).filter(r => r.agente && r.coordinador);
+
+    if (parsedRows.length === 0) throw Error('El archivo no tiene datos válidos.');
+
+    status.textContent = 'Subiendo datos a Supabase...';
+    
+    // 1. Borrar datos anteriores (opcional, pero recomendado para que no se dupliquen)
+    await supabase.from('gestiones').delete().neq('id', 0);
+    
+    // 2. Insertar nuevos datos
+    const { error } = await supabase.from('gestiones').insert(parsedRows);
+    if (error) throw error;
+
+    status.textContent = `✅ Datos actualizados en la nube (${parsedRows.length} registros).`;
+    
+    // 3. Recargar el dashboard
+    cargarDatos();
+  }
+
+  function fill() {
+    const set = (el, v, l) => el.innerHTML = '<option value="">' + l + '</option>' + [...new Set(v)].sort((a, b) => a.localeCompare(b, 'es')).map(x => `<option>${esc(x)}</option>`).join('');
+    set(coord, rows.map(r => r.coord), 'Todos');
+    set(agent, rows.map(r => r.agent), 'Todos');
+  }
+  
+  function fmt(s) { s = Math.round(s || 0); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') }
+
+  function render() {
+    const target = Math.max(1, Number(goal.value) || 280), q = norm(search.value);
+    let f = rows.filter(r => (!coord.value || r.coord === coord.value) && (!agent.value || r.agent === agent.value) && (!q || norm(r.agent).includes(q)))
+      .map(r => ({ ...r, ok: r.tmo <= target }))
+      .filter(r => !state.value || (state.value === 'ok' ? r.ok : !r.ok));
+
+    const calls = f.reduce((a, r) => a + r.calls, 0),
+      weighted = calls ? f.reduce((a, r) => a + r.tmo * r.calls, 0) / calls : 0,
+      ok = f.filter(r => r.ok).length, bad = f.length - ok,
+      pct = f.length ? Math.round(ok * 100 / f.length) : 0;
+
+    $('#tmo').textContent = fmt(weighted);
+    $('#calls').textContent = calls.toLocaleString('es-CO');
+    $('#agents').textContent = new Set(f.map(r => r.agent)).size;
+    $('#coords').textContent = new Set(f.map(r => r.coord)).size;
+    $('#compliance').textContent = $('#donutText').textContent = pct + '%';
+    $('#inGoal').textContent = $('#legendOk').textContent = ok;
+    $('#outGoal').textContent = $('#legendBad').textContent = bad;
+    $('#goalLabel').textContent = target + ' s (' + fmt(target) + ')';
+    $('#donut').style.background = `conic-gradient(#12B76A 0 ${pct}%,#F04438 ${pct}% 100%)`;
+
+    const gs = {};
+    f.forEach(r => { const x = gs[r.coord] || (gs[r.coord] = { c: 0, s: 0 }); x.c += r.calls; x.s += r.tmo * r.calls });
+    const cg = Object.entries(gs).map(([name, x]) => ({ name, tmo: x.c ? x.s / x.c : 0 })).sort((a, b) => a.tmo - b.tmo),
+      mx = Math.max(target, ...cg.map(x => x.tmo), 1);
+    $('#coordBars').innerHTML = cg.map(x => `<div class="barrow"><span title="${esc(x.name)}">${esc(x.name)}</span><div class="track"><div class="fill" style="width:${Math.max(3, x.tmo / mx * 100)}%;background:${x.tmo <= target ? '#12B76A' : '#F04438'}"></div></div><b>${fmt(x.tmo)}</b></div>`).join('') || '<div class="empty">Sin datos</div>';
+
+    const rank = a => `<table><tbody>${a.map((r, i) => `<tr><td>${i + 1}. ${esc(r.agent)}</td><td class="num"><b>${fmt(r.tmo)}</b></td><td><span class="statuspill ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'En objetivo' : 'Fuera'}</span></td></tr>`).join('')}</tbody></table>`;
+    $('#best').innerHTML = rank([...f].sort((a, b) => a.tmo - b.tmo).slice(0, 10));
+    $('#worst').innerHTML = rank([...f].sort((a, b) => b.tmo - a.tmo).slice(0, 10));
+
+    body.innerHTML = f.length ? [...f].sort((a, b) => b.tmo - a.tmo).map(r => `<tr class="${r.ok ? 'rowok' : 'rowbad'}"><td><b>${esc(r.agent)}</b></td><td><span class="pill">${esc(r.coord)}</span></td><td class="num">${r.calls}</td><td class="num"><b>${fmt(r.tmo)}</b></td><td><span class="statuspill ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'En objetivo' : 'Fuera de objetivo'}</span></td></tr>`).join('') : '<tr><td colspan="5" class="empty">No hay resultados.</td></tr>';
+  }
+
+  /* ========== LÓGICA DE SUPABASE ========== */
+  
+  // 1. Autenticación básica (Prompt para no dañar tu HTML actual)
+  async function checkAuth() {
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session) {
+      const email = prompt("🔒 Acceso Restringido\n\nIngresa tu correo:");
+      if (!email) return;
+      const password = prompt("Ingresa tu contraseña:");
+      if (!password) return;
+
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        alert("Error al entrar: " + error.message);
+        alert("❌ Error al entrar: " + error.message);
+        location.reload(); // Recargar para volver a pedir
       } else {
-        checkSession(); // Recargar si el login fue exitoso
+        location.reload(); // Recargar para cargar la sesión
       }
+    } else {
+      // Hay sesión, verificamos el rol
+      await verificarRol(session.user.id);
     }
   }
-}
 
-// 4. Función para traer los datos filtrados por las reglas de seguridad
-async function cargarDatosDesdeSupabase(userId) {
-  // Traer el perfil del usuario
-  const { data: perfil } = await supabaseClient.from('perfiles').select('*').eq('id', userId).single();
-  
-  if (!perfil) return alert("No tienes un perfil asignado.");
+  // 2. Verificar quién es y cargar datos
+  async function verificarRol(userId) {
+    // Buscamos el perfil del usuario
+    const { data: perfil, error } = await supabase.from('perfiles').select('*').eq('id', userId).single();
+    
+    if (error || !perfil) {
+      status.textContent = '❌ Error: No tienes un perfil asignado en la base de datos.';
+      return;
+    }
 
-  // Traer las gestiones (Supabase filtrará automáticamente gracias a las reglas RLS)
-  const { data: gestiones, error } = await supabaseClient.from('gestiones').select('*');
-  
-  if (gestiones) {
-    // Adaptamos los datos de Supabase al formato que espera tu código actual
+    userRole = perfil.rol;
+    document.querySelector('.topbar__avatar').textContent = perfil.nombre.substring(0, 2).toUpperCase();
+    document.querySelector('.topbar__title').innerHTML = `Hola, ${perfil.nombre} <span>· ${userRole.toUpperCase()}</span>`;
+
+    if (userRole === 'admin') {
+      // El admin ve la caja de subir Excel
+      drop.hidden = false;
+      status.textContent = '✅ Modo Admin: Sube un archivo o espera datos.';
+    } else {
+      // Los agentes/coordinadores NO ven la caja de subir Excel
+      drop.hidden = true;
+    }
+
+    // Cargar los datos filtrados por seguridad (RLS)
+    cargarDatos();
+  }
+
+  // 3. Traer los datos de la nube
+  async function cargarDatos() {
+    status.textContent = 'Cargando datos...';
+    
+    const { data: gestiones, error } = await supabase.from('gestiones').select('*');
+    
+    if (error) {
+      status.textContent = '❌ Error al cargar datos: ' + error.message;
+      return;
+    }
+
+    // Adaptamos los datos de Supabase al formato de tu código original
     rows = gestiones.map(g => ({
       agent: g.agente,
       coord: g.coordinador,
       calls: g.llamadas,
       tmo: g.tmo
     }));
+
+    fill();
+    dash.hidden = false;
+    render();
     
-    // Mostrar el dashboard y renderizar
-    document.getElementById('dash').hidden = false;
-    document.getElementById('status').textContent = `Conectado como: ${perfil.nombre} (${perfil.rol})`;
-    
-    // Ocultar el upload si no es admin
-    if (perfil.rol !== 'admin') {
-      document.getElementById('drop').hidden = true;
+    if (userRole === 'admin') {
+       status.textContent = `✅ ${rows.length} registros cargados desde la nube.`;
+    } else {
+       status.textContent = `✅ Mostrando tu información.`;
     }
-
-    fill(); // Llenar los selectores
-    render(); // Pintar los gráficos
   }
-}
 
-// Ejecutar la verificación al iniciar
-checkSession();
+  /* ========== EVENTOS ========== */
   
-(()=>{'use strict';
-const $=s=>document.querySelector(s),file=$('#file'),status=$('#status'),dash=$('#dash'),coord=$('#coord'),agent=$('#agent'),state=$('#state'),search=$('#search'),goal=$('#goal'),body=$('#body'),drop=$('#drop');
-let rows=[];
+  // Evento para cuando el admin sube el archivo
+  file.addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    status.textContent = 'Procesando archivo Excel...';
+    try {
+      const grid = await readXlsx(f);
+      await process(grid); // process ahora sube a Supabase
+    } catch (err) {
+      dash.hidden = true;
+      status.textContent = '❌ ' + err.message;
+    }
+  });
 
-/* ========== SIDEBAR UI ========== */
-const app=document.getElementById('app'),overlay=document.getElementById('overlay'),hamburger=document.getElementById('hamburger'),btnCollapse=document.getElementById('btnCollapse');
-btnCollapse.addEventListener('click',()=>app.classList.toggle('is-collapsed'));
-hamburger.addEventListener('click',()=>app.classList.toggle('is-mobile-open'));
-overlay.addEventListener('click',()=>app.classList.remove('is-mobile-open'));
-(function pintarFecha(){const el=document.getElementById('topbarDate');if(!el)return;const now=new Date();const txt=now.toLocaleDateString('es-ES',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});el.textContent=txt.charAt(0).toUpperCase()+txt.slice(1);})();
-
-/* ========== XLSX PARSER ========== */
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const u16=(a,o)=>a[o]|a[o+1]<<8,u32=(a,o)=>(a[o]|a[o+1]<<8|a[o+2]<<16|a[o+3]<<24)>>>0;
-async function unzip(buf){const a=new Uint8Array(buf);let p=a.length-22;while(p>=0&&u32(a,p)!==0x06054b50)p--;if(p<0)throw Error('El archivo no parece ser un XLSX válido.');const n=u16(a,p+10),cd=u32(a,p+16),out={};let q=cd;for(let i=0;i<n;i++){const method=u16(a,q+10),cs=u32(a,q+20),fn=u16(a,q+28),ex=u16(a,q+30),cm=u16(a,q+32),lo=u32(a,q+42),name=new TextDecoder().decode(a.slice(q+46,q+46+fn)),lfn=u16(a,lo+26),lex=u16(a,lo+28),data=a.slice(lo+30+lfn+lex,lo+30+lfn+lex+cs);if(!name.endsWith('/')){if(method===0)out[name]=data;else if(method===8){const ds=new DecompressionStream('deflate-raw');out[name]=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer())}}q+=46+fn+ex+cm}return out}
-const text=(z,n)=>z[n]?new TextDecoder().decode(z[n]):'',xml=s=>new DOMParser().parseFromString(s,'application/xml');
-function col(r){let n=0;for(const c of r.match(/[A-Z]+/)[0])n=n*26+c.charCodeAt(0)-64;return n-1}
-function val(c,ss){const t=c.getAttribute('t'),v=c.querySelector('v'),inline=c.querySelector('is t');if(t==='inlineStr')return inline?.textContent||'';if(!v)return '';if(t==='s')return ss[+v.textContent]??'';if(t==='b')return v.textContent==='1';if(t==='str'||t==='e'||t==='d')return v.textContent;const n=Number(v.textContent);return Number.isFinite(n)?n:v.textContent}
-async function readXlsx(f){const z=await unzip(await f.arrayBuffer()),ss=[];xml(text(z,'xl/sharedStrings.xml')).querySelectorAll('si').forEach(x=>ss.push([...x.querySelectorAll('t')].map(t=>t.textContent).join('')));const wb=xml(text(z,'xl/workbook.xml')),rels=xml(text(z,'xl/_rels/workbook.xml.rels')),rm={};rels.querySelectorAll('Relationship').forEach(r=>rm[r.getAttribute('Id')]=r.getAttribute('Target'));let target='';for(const s of wb.querySelectorAll('sheet')){const id=s.getAttribute('r:id')||s.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');if((s.getAttribute('name')||'').trim().toUpperCase()==='GESTION'){target=rm[id];break}}if(!target)throw Error('No se encontró la hoja GESTION.');target='xl/'+target.replace(/^\/?xl\//,'').replace(/^\.\.\//,'');const grid=[];xml(text(z,target)).querySelectorAll('sheetData row').forEach(r=>{const a=[];r.querySelectorAll('c').forEach(c=>a[col(c.getAttribute('r'))]=val(c,ss));grid.push(a)});return grid}
-const norm=x=>String(x??'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-
-/* ========== PROCESO ========== */
-async function process(g) {
-  // ... (tu código actual de leer columnas e iterar) ...
-  // En lugar de solo hacer: dash.hidden=false; render();
-  // Haz esto:
+  // Filtros
+  [coord, agent, state, search, goal].forEach(x => x.addEventListener((x === search || x === goal) ? 'input' : 'change', render));
   
-  // Primero, guardar en Supabase
-  document.getElementById('status').textContent = 'Subiendo datos a la nube...';
-  
-  // Mapear tus filas al formato de la base de datos
-  const datosParaSubir = rows.map(r => ({
-    agente: r.agent,
-    coordinador: r.coord,
-    tmo: r.tmo,
-    llamadas: r.calls
-  }));
+  // Drag & Drop
+  drop.addEventListener('dragover', e => e.preventDefault());
+  drop.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    if (userRole !== 'admin') return;
+    const f = e.dataTransfer.files[0];
+    if (!f) return;
+    status.textContent = 'Procesando archivo Excel...';
+    try {
+      const grid = await readXlsx(f);
+      await process(grid);
+    } catch (err) {
+      status.textContent = '❌ ' + err.message;
+    }
+  });
 
-  // Borrar datos viejos (opcional, para que no se dupliquen)
-  await supabaseClient.from('gestiones').delete().neq('id', 0);
+  // Iniciar la app
+  checkAuth();
 
-  // Insertar datos nuevos
-  const { error } = await supabaseClient.from('gestiones').insert(datosParaSubir);
-  
-  if (error) {
-    document.getElementById('status').textContent = 'Error al subir: ' + error.message;
-  } else {
-    document.getElementById('status').textContent = '✅ Datos subidos a la nube correctamente.';
-    // Recargar los datos desde la nube para verlos
-    const { data: { session } } = await supabaseClient.auth.getSession();
-    cargarDatosDesdeSupabase(session.user.id);
-  }
-}
+})();
+</script>
 </script>
 </body>
 </html>
