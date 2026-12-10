@@ -389,7 +389,7 @@ tbody tr:last-child td{border-bottom:none}
             <div class="tablewrap">
               <table>
                 <thead><tr>
-                  <th>Agente</th><th>Coordinador</th><th class="num">Gestiones</th><th class="num">TMO</th><th>Estado</th>
+                  <th>Agente</th><th>Coordinador</th><th class="num">Gestiones</th><th class="num">TMO (mm:ss)</th><th class="num">TMO (Segundos)</th><th>Estado</th>
                 </tr></thead>
                 <tbody id="body"></tbody>
               </table>
@@ -514,7 +514,7 @@ tbody tr:last-child td{border-bottom:none}
     $('#best').innerHTML = rank([...f].sort((a, b) => a.tmo - b.tmo).slice(0, 10));
     $('#worst').innerHTML = rank([...f].sort((a, b) => b.tmo - a.tmo).slice(0, 10));
 
-    body.innerHTML = f.length ? [...f].sort((a, b) => b.tmo - a.tmo).map(r => `<tr class="${r.ok ? 'rowok' : 'rowbad'}"><td><b>${esc(r.agent)}</b></td><td><span class="pill">${esc(r.coord)}</span></td><td class="num">${r.calls}</td><td class="num"><b>${fmt(r.tmo)}</b></td><td><span class="statuspill ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'En objetivo' : 'Fuera de objetivo'}</span></td></tr>`).join('') : '<tr><td colspan="5" class="empty">No hay resultados.</td></tr>';
+    body.innerHTML = f.length ? [...f].sort((a, b) => b.tmo - a.tmo).map(r => `<tr class="${r.ok ? 'rowok' : 'rowbad'}"><td><b>${esc(r.agent)}</b></td><td><span class="pill">${esc(r.coord)}</span></td><td class="num">${r.calls}</td><td class="num"><b>${fmt(r.tmo)}</b></td><td class="num">${Math.round(r.tmo)}</td><td><span class="statuspill ${r.ok ? 'ok' : 'bad'}">${r.ok ? 'En objetivo' : 'Fuera de objetivo'}</span></td></tr>`).join('') : '<tr><td colspan="6" class="empty">No hay resultados.</td></tr>';
   }
 
   /* ========== LÓGICA DE AUTENTICACIÓN Y CARGA ========== */
@@ -602,7 +602,6 @@ tbody tr:last-child td{border-bottom:none}
       return;
     }
 
-    // Agrupar datos para evitar duplicados (Mismo agente, mismo coordinador)
     const agrupados = {};
     
     gestiones.forEach(g => {
